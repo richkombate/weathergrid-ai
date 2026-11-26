@@ -1,0 +1,6 @@
+id,critère,seuil,mesuré,validé
+C1,Le meilleur modèle IA bat l'IDW (MAE) en validation spatiale sur stations masquées,MAE_IA < MAE_IDW,RandomForest : 0.498 vs IDW 0.639 °C,✅
+C2,Gain de MAE d'au moins 10 % vs IDW sur la température,gain ≥ 10 %,22.0 %,✅
+C3,R² température en validation spatiale,"R² ≥ 0,90",0.976,✅
+C4,"Cartes livrées physiquement cohérentes (pas de NaN/Inf, bornes respectées après post-traitement)",100 % des contrôles,finitude 100 % ; bornes 96 % brutes → 100 % après post-traitement,✅
+C5,Inférence d'une carte complète compatible temps réel,< 2 s par carte,"0.25 s (4,668 points)",✅
