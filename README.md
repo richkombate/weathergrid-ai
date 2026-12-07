@@ -15,6 +15,8 @@
 
 *Reconstituer la météo là où il n'y a pas de capteur — et prouver rigoureusement quand l'IA fait mieux que la géostatistique.*
 
+[**▶ Voir le tableau de bord en ligne**](https://richkombate.github.io/weathergrid-ai/)
+
 </div>
 
 ---
@@ -135,7 +137,7 @@ Métriques : **MAE**, **RMSE**, **R²** et biais, toujours calculées sur des st
 **Prérequis** : Python 3.10 à 3.13, Git, ~2 Go de RAM libre.
 
 ```bash
-git clone https://github.com/<votre-pseudo>/weathergrid-ai.git
+git clone https://github.com/richkombate/weathergrid-ai.git
 cd weathergrid-ai
 
 python -m venv .venv
@@ -213,10 +215,5 @@ Tendances attendues :
 
 <div align="center">
 
-**Auteur** : WOMBOURE Yokoti — Master Informatique et Systèmes (IA & Big Data), École Polytechnique de Lomé
-
-Projet réalisé dans le cadre d'une candidature au stage de fin d'études *Ingénieur IA & Météorologie*.
-
-Licence MIT
 
 </div>
