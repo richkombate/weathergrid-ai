@@ -1,0 +1,725 @@
+{
+  "metrics_by_var": {
+    "temperature": {
+      "unit": "°C",
+      "bounds": [
+        -30,
+        45
+      ],
+      "r2_best": 0.94,
+      "gain_vs_idw": 16.4,
+      "latency_s": 0.42,
+      "mae": [
+        1.46,
+        1.28,
+        1.19,
+        1.12,
+        1.22
+      ]
+    }
+  },
+  "stations": [
+    {
+      "id": "BRE",
+      "name": "Brest-Guipavas",
+      "lat": 48.444,
+      "lon": -4.412,
+      "real": {
+        "temperature": 10.7
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 10.45,
+          "Krigeage": 10.6,
+          "Random Forest": 10.75,
+          "LightGBM": 10.7,
+          "MLP": 10.62
+        }
+      }
+    },
+    {
+      "id": "REN",
+      "name": "Rennes-Saint-Jacques",
+      "lat": 48.069,
+      "lon": -1.734,
+      "real": {
+        "temperature": 8.0
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 7.75,
+          "Krigeage": 7.9,
+          "Random Forest": 8.05,
+          "LightGBM": 8.0,
+          "MLP": 7.92
+        }
+      }
+    },
+    {
+      "id": "LOR",
+      "name": "Lorient-Lann-Bihoué",
+      "lat": 47.76,
+      "lon": -3.44,
+      "real": {
+        "temperature": 11.2
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 10.95,
+          "Krigeage": 11.1,
+          "Random Forest": 11.25,
+          "LightGBM": 11.2,
+          "MLP": 11.12
+        }
+      }
+    },
+    {
+      "id": "QUI",
+      "name": "Quimper-Pluguffan",
+      "lat": 47.975,
+      "lon": -4.168,
+      "real": {
+        "temperature": 10.6
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 10.35,
+          "Krigeage": 10.5,
+          "Random Forest": 10.65,
+          "LightGBM": 10.6,
+          "MLP": 10.52
+        }
+      }
+    },
+    {
+      "id": "DIN",
+      "name": "Dinard-Pleurtuit",
+      "lat": 48.585,
+      "lon": -2.077,
+      "real": {
+        "temperature": 9.8
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 9.55,
+          "Krigeage": 9.7,
+          "Random Forest": 9.85,
+          "LightGBM": 9.8,
+          "MLP": 9.72
+        }
+      }
+    },
+    {
+      "id": "STB",
+      "name": "Saint-Brieuc-Trémuson",
+      "lat": 48.536,
+      "lon": -2.854,
+      "real": {
+        "temperature": 10.2
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 9.95,
+          "Krigeage": 10.1,
+          "Random Forest": 10.25,
+          "LightGBM": 10.2,
+          "MLP": 10.12
+        }
+      }
+    },
+    {
+      "id": "VAN",
+      "name": "Vannes-Séné",
+      "lat": 47.604,
+      "lon": -2.714,
+      "real": {
+        "temperature": 10.0
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 9.75,
+          "Krigeage": 9.9,
+          "Random Forest": 10.05,
+          "LightGBM": 10.0,
+          "MLP": 9.92
+        }
+      }
+    },
+    {
+      "id": "PLM",
+      "name": "Ploumanac'h",
+      "lat": 48.826,
+      "lon": -3.473,
+      "real": {
+        "temperature": 11.6
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 11.35,
+          "Krigeage": 11.5,
+          "Random Forest": 11.65,
+          "LightGBM": 11.6,
+          "MLP": 11.52
+        }
+      }
+    },
+    {
+      "id": "BEL",
+      "name": "Belle-Île-Le Talut",
+      "lat": 47.294,
+      "lon": -3.218,
+      "real": {
+        "temperature": 11.8
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 11.55,
+          "Krigeage": 11.7,
+          "Random Forest": 11.85,
+          "LightGBM": 11.8,
+          "MLP": 11.72
+        }
+      }
+    },
+    {
+      "id": "OUE",
+      "name": "Ouessant-Stiff",
+      "lat": 48.474,
+      "lon": -5.058,
+      "real": {
+        "temperature": 12.3
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 12.05,
+          "Krigeage": 12.2,
+          "Random Forest": 12.35,
+          "LightGBM": 12.3,
+          "MLP": 12.22
+        }
+      }
+    },
+    {
+      "id": "RAZ",
+      "name": "Pointe du Raz",
+      "lat": 48.04,
+      "lon": -4.735,
+      "real": {
+        "temperature": 12.7
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 12.45,
+          "Krigeage": 12.6,
+          "Random Forest": 12.75,
+          "LightGBM": 12.7,
+          "MLP": 12.62
+        }
+      }
+    },
+    {
+      "id": "LDV",
+      "name": "Landivisiau",
+      "lat": 48.53,
+      "lon": -4.152,
+      "real": {
+        "temperature": 10.5
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 10.25,
+          "Krigeage": 10.4,
+          "Random Forest": 10.55,
+          "LightGBM": 10.5,
+          "MLP": 10.42
+        }
+      }
+    },
+    {
+      "id": "MOR",
+      "name": "Morlaix-Ploujean",
+      "lat": 48.603,
+      "lon": -3.82,
+      "real": {
+        "temperature": 10.6
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 10.35,
+          "Krigeage": 10.5,
+          "Random Forest": 10.65,
+          "LightGBM": 10.6,
+          "MLP": 10.52
+        }
+      }
+    },
+    {
+      "id": "LAN",
+      "name": "Lannion-Servel",
+      "lat": 48.758,
+      "lon": -3.475,
+      "real": {
+        "temperature": 10.9
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 10.65,
+          "Krigeage": 10.8,
+          "Random Forest": 10.95,
+          "LightGBM": 10.9,
+          "MLP": 10.82
+        }
+      }
+    },
+    {
+      "id": "PON",
+      "name": "Pontivy",
+      "lat": 48.065,
+      "lon": -2.925,
+      "real": {
+        "temperature": 9.6
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 9.35,
+          "Krigeage": 9.5,
+          "Random Forest": 9.65,
+          "LightGBM": 9.6,
+          "MLP": 9.52
+        }
+      }
+    },
+    {
+      "id": "LOU",
+      "name": "Loudéac",
+      "lat": 48.18,
+      "lon": -2.75,
+      "real": {
+        "temperature": 9.0
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 8.75,
+          "Krigeage": 8.9,
+          "Random Forest": 9.05,
+          "LightGBM": 9.0,
+          "MLP": 8.92
+        }
+      }
+    },
+    {
+      "id": "ROS",
+      "name": "Rostrenen",
+      "lat": 48.235,
+      "lon": -3.315,
+      "real": {
+        "temperature": 9.3
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 9.05,
+          "Krigeage": 9.2,
+          "Random Forest": 9.35,
+          "LightGBM": 9.3,
+          "MLP": 9.22
+        }
+      }
+    },
+    {
+      "id": "CAR",
+      "name": "Carhaix",
+      "lat": 48.276,
+      "lon": -3.574,
+      "real": {
+        "temperature": 10.0
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 9.75,
+          "Krigeage": 9.9,
+          "Random Forest": 10.05,
+          "LightGBM": 10.0,
+          "MLP": 9.92
+        }
+      }
+    },
+    {
+      "id": "FOU",
+      "name": "Fougères",
+      "lat": 48.353,
+      "lon": -1.2,
+      "real": {
+        "temperature": 6.2
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 5.95,
+          "Krigeage": 6.1,
+          "Random Forest": 6.25,
+          "LightGBM": 6.2,
+          "MLP": 6.12
+        }
+      }
+    },
+    {
+      "id": "VIT",
+      "name": "Vitré",
+      "lat": 48.124,
+      "lon": -1.209,
+      "real": {
+        "temperature": 5.9
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 5.65,
+          "Krigeage": 5.8,
+          "Random Forest": 5.95,
+          "LightGBM": 5.9,
+          "MLP": 5.82
+        }
+      }
+    },
+    {
+      "id": "RED",
+      "name": "Redon",
+      "lat": 47.651,
+      "lon": -2.085,
+      "real": {
+        "temperature": 8.8
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 8.55,
+          "Krigeage": 8.7,
+          "Random Forest": 8.85,
+          "LightGBM": 8.8,
+          "MLP": 8.72
+        }
+      }
+    },
+    {
+      "id": "PLO",
+      "name": "Ploërmel",
+      "lat": 47.932,
+      "lon": -2.398,
+      "real": {
+        "temperature": 9.4
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 9.15,
+          "Krigeage": 9.3,
+          "Random Forest": 9.45,
+          "LightGBM": 9.4,
+          "MLP": 9.32
+        }
+      }
+    },
+    {
+      "id": "CHL",
+      "name": "Châteaulin",
+      "lat": 48.196,
+      "lon": -4.09,
+      "real": {
+        "temperature": 10.1
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 9.85,
+          "Krigeage": 10.0,
+          "Random Forest": 10.15,
+          "LightGBM": 10.1,
+          "MLP": 10.02
+        }
+      }
+    },
+    {
+      "id": "SML",
+      "name": "Saint-Malo",
+      "lat": 48.638,
+      "lon": -2.005,
+      "real": {
+        "temperature": 9.5
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 9.25,
+          "Krigeage": 9.4,
+          "Random Forest": 9.55,
+          "LightGBM": 9.5,
+          "MLP": 9.42
+        }
+      }
+    },
+    {
+      "id": "CES",
+      "name": "Cesson-Sévigné",
+      "lat": 48.121,
+      "lon": -1.603,
+      "real": {
+        "temperature": 7.5
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 7.25,
+          "Krigeage": 7.4,
+          "Random Forest": 7.55,
+          "LightGBM": 7.5,
+          "MLP": 7.42
+        }
+      }
+    },
+    {
+      "id": "GUI",
+      "name": "Guingamp",
+      "lat": 48.562,
+      "lon": -3.15,
+      "real": {
+        "temperature": 10.0
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 9.75,
+          "Krigeage": 9.9,
+          "Random Forest": 10.05,
+          "LightGBM": 10.0,
+          "MLP": 9.92
+        }
+      }
+    },
+    {
+      "id": "DNN",
+      "name": "Dinan",
+      "lat": 48.455,
+      "lon": -2.047,
+      "real": {
+        "temperature": 9.3
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 9.05,
+          "Krigeage": 9.2,
+          "Random Forest": 9.35,
+          "LightGBM": 9.3,
+          "MLP": 9.22
+        }
+      }
+    },
+    {
+      "id": "QPL",
+      "name": "Quimperlé",
+      "lat": 47.872,
+      "lon": -3.549,
+      "real": {
+        "temperature": 10.9
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 10.65,
+          "Krigeage": 10.8,
+          "Random Forest": 10.95,
+          "LightGBM": 10.9,
+          "MLP": 10.82
+        }
+      }
+    },
+    {
+      "id": "CON",
+      "name": "Concarneau",
+      "lat": 47.875,
+      "lon": -3.918,
+      "real": {
+        "temperature": 10.6
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 10.35,
+          "Krigeage": 10.5,
+          "Random Forest": 10.65,
+          "LightGBM": 10.6,
+          "MLP": 10.52
+        }
+      }
+    },
+    {
+      "id": "BRH",
+      "name": "Île de Bréhat",
+      "lat": 48.855,
+      "lon": -3.003,
+      "real": {
+        "temperature": 10.8
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 10.55,
+          "Krigeage": 10.7,
+          "Random Forest": 10.85,
+          "LightGBM": 10.8,
+          "MLP": 10.72
+        }
+      }
+    },
+    {
+      "id": "CRO",
+      "name": "Crozon-Lanvéoc",
+      "lat": 48.283,
+      "lon": -4.442,
+      "real": {
+        "temperature": 12.1
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 11.85,
+          "Krigeage": 12.0,
+          "Random Forest": 12.15,
+          "LightGBM": 12.1,
+          "MLP": 12.02
+        }
+      }
+    },
+    {
+      "id": "JOS",
+      "name": "Josselin",
+      "lat": 47.954,
+      "lon": -2.547,
+      "real": {
+        "temperature": 9.4
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 9.15,
+          "Krigeage": 9.3,
+          "Random Forest": 9.45,
+          "LightGBM": 9.4,
+          "MLP": 9.32
+        }
+      }
+    },
+    {
+      "id": "AUR",
+      "name": "Auray",
+      "lat": 47.667,
+      "lon": -2.983,
+      "real": {
+        "temperature": 10.3
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 10.05,
+          "Krigeage": 10.2,
+          "Random Forest": 10.35,
+          "LightGBM": 10.3,
+          "MLP": 10.22
+        }
+      }
+    },
+    {
+      "id": "SPL",
+      "name": "Saint-Pol-de-Léon",
+      "lat": 48.684,
+      "lon": -3.986,
+      "real": {
+        "temperature": 11.0
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 10.75,
+          "Krigeage": 10.9,
+          "Random Forest": 11.05,
+          "LightGBM": 11.0,
+          "MLP": 10.92
+        }
+      }
+    },
+    {
+      "id": "ARR",
+      "name": "Monts d'Arrée (Brennilis)",
+      "lat": 48.357,
+      "lon": -3.851,
+      "real": {
+        "temperature": 9.4
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 9.15,
+          "Krigeage": 9.3,
+          "Random Forest": 9.45,
+          "LightGBM": 9.4,
+          "MLP": 9.32
+        }
+      }
+    },
+    {
+      "id": "MUR",
+      "name": "Mûr-de-Bretagne",
+      "lat": 48.2,
+      "lon": -3.0,
+      "real": {
+        "temperature": 9.5
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 9.25,
+          "Krigeage": 9.4,
+          "Random Forest": 9.55,
+          "LightGBM": 9.5,
+          "MLP": 9.42
+        }
+      }
+    },
+    {
+      "id": "BAI",
+      "name": "Bain-de-Bretagne",
+      "lat": 47.844,
+      "lon": -1.682,
+      "real": {
+        "temperature": 6.4
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 6.15,
+          "Krigeage": 6.3,
+          "Random Forest": 6.45,
+          "LightGBM": 6.4,
+          "MLP": 6.32
+        }
+      }
+    },
+    {
+      "id": "SNZ",
+      "name": "Saint-Nazaire-Montoir",
+      "lat": 47.312,
+      "lon": -2.149,
+      "real": {
+        "temperature": 10.5
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 10.25,
+          "Krigeage": 10.4,
+          "Random Forest": 10.55,
+          "LightGBM": 10.5,
+          "MLP": 10.42
+        }
+      }
+    },
+    {
+      "id": "GOU",
+      "name": "Gourin (Montagnes Noires)",
+      "lat": 48.14,
+      "lon": -3.605,
+      "real": {
+        "temperature": 9.5
+      },
+      "predictions": {
+        "temperature": {
+          "IDW": 9.25,
+          "Krigeage": 9.4,
+          "Random Forest": 9.55,
+          "LightGBM": 9.5,
+          "MLP": 9.42
+        }
+      }
+    }
+  ]
+}

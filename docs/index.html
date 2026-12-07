@@ -1,52 +1,775 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="utf-8" />
+  <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WeatherGrid AI — Tableau de bord interactif</title>
+  <title>WeatherGrid AI — Réel, Manquants &amp; Prédictions par modèle</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #f8fafc; color: #0f172a; }
-    header { background: #0f172a; color: #fff; padding: 24px 32px; }
-    header p { margin: 6px 0 0; color: #cbd5e1; }
-    main { max-width: 1180px; margin: 24px auto; padding: 0 20px; }
-    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
-    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 18px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
-    .kpi-label { font-size: 0.85rem; color: #64748b; }
-    .kpi-val { font-size: 1.6rem; font-weight: 700; margin-top: 6px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; }
-    th { background: #f1f5f9; font-weight: 600; }
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-2: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --purple: #a855f7;
+      --border: #334155;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 20px;
+      margin-bottom: 16px;
+    }
+
+    h1 { font-size: 1.4rem; font-weight: 700; }
+    .subtitle { color: var(--muted); font-size: 0.86rem; margin-top: 2px; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.76rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      margin-left: 8px;
+    }
+
+    .badge.custom {
+      background: rgba(34, 197, 94, 0.14);
+      color: var(--accent-2);
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 18px;
+      margin-bottom: 16px;
+    }
+
+    label {
+      font-size: 0.84rem;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    select, button, .file-btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 11px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+
+    select:hover, button:hover, .file-btn:hover {
+      border-color: var(--accent);
+      background: #26354d;
+    }
+
+    input[type="file"] { display: none; }
+
+    .status-msg {
+      margin-left: auto;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .kpi .label { color: var(--muted); font-size: 0.74rem; text-transform: uppercase; }
+    .kpi .value { font-size: 1.4rem; font-weight: 700; margin: 4px 0 2px; color: var(--accent); }
+    .kpi .ok { color: var(--accent-2); }
+    .kpi .danger { color: var(--danger); }
+    .kpi .sub { color: var(--muted); font-size: 0.78rem; }
+
+    .grid-main {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .grid-sec {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 1050px) {
+      .grid-main, .grid-sec { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+
+    .card h2 { font-size: 1.02rem; margin-bottom: 4px; }
+    .card p { color: var(--muted); font-size: 0.82rem; margin-bottom: 10px; }
+
+    .legend-inline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+
+    .dot-missing {
+      background: var(--danger);
+      border: 2px solid #fecaca;
+      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.45);
+    }
+
+    #map {
+      width: 100%;
+      height: 370px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    canvas { max-height: 310px; }
+
+    .table-wrap {
+      overflow: auto;
+      max-height: 320px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+
+    th, td {
+      padding: 7px 9px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      background: var(--panel-2);
+      position: sticky;
+      top: 0;
+      color: #e2e8f0;
+    }
+
+    .tag-missing {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+
+    .tag-ok {
+      background: rgba(34, 197, 94, 0.16);
+      color: #86efac;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+    }
   </style>
 </head>
 <body>
   <header>
-    <h1>🌦️ WeatherGrid AI — Interpolation spatiale &amp; ML</h1>
-    <p>Comparaison des modèles (IDW, Krigeage, Random Forest, LightGBM, MLP) · Zone : Bretagne (39 stations)</p>
+    <div>
+      <h1>
+        WeatherGrid AI — Réel, Manquants &amp; Prédictions par modèle
+        <span class="badge" id="sourceBadge">Jeu intégré (démo)</span>
+      </h1>
+      <div class="subtitle">
+        Visualisation des valeurs réelles, points à donnée manquante et prédictions de chaque modèle (IDW, Krigeage, RF, LightGBM, MLP)
+      </div>
+    </div>
+    <div>
+      <button id="downloadTemplateBtn">Télécharger modèle JSON</button>
+      <button id="exportCurrentBtn">Exporter JSON</button>
+    </div>
   </header>
-  <main>
-    <div class="kpis">
-      <div class="card"><div class="kpi-label">Modèles comparés</div><div class="kpi-val">5</div></div>
-      <div class="card"><div class="kpi-label">Meilleur modèle (MAE)</div><div class="kpi-val">RandomForest</div></div>
-      <div class="card"><div class="kpi-label">Meilleure MAE</div><div class="kpi-val">0.498</div></div>
-      <div class="card"><div class="kpi-label">Meilleur R²</div><div class="kpi-val">0.976</div></div>
+
+  <section class="toolbar">
+    <label>
+      Variable :
+      <select id="varSelect">
+        <option value="temperature">Température (°C)</option>
+        <option value="humidity">Humidité relative (%)</option>
+        <option value="wind_speed">Vent (m/s)</option>
+        <option value="pressure">Pression (hPa)</option>
+      </select>
+    </label>
+
+    <label>
+      Affichage carte :
+      <select id="sourceModeSelect">
+        <option value="real">Données réelles (observées)</option>
+        <option value="IDW">Prédiction — IDW</option>
+        <option value="Krigeage">Prédiction — Krigeage</option>
+        <option value="Random Forest">Prédiction — Random Forest</option>
+        <option value="LightGBM">Prédiction — LightGBM</option>
+        <option value="MLP">Prédiction — MLP</option>
+      </select>
+    </label>
+
+    <label>
+      Filtre manquants :
+      <select id="missingFilterSelect">
+        <option value="all">Toutes les stations</option>
+        <option value="missing_only">Uniquement données manquantes</option>
+        <option value="available_only">Uniquement données présentes</option>
+      </select>
+    </label>
+
+    <label class="file-btn">
+      Charger JSON / CSV
+      <input type="file" id="fileInput" accept=".json,.csv" />
+    </label>
+
+    <button id="resetBtn">Réinitialiser</button>
+    <span class="status-msg" id="statusMsg">Prêt — les points rouges signalent les données manquantes.</span>
+  </section>
+
+  <section class="kpis" id="kpiGrid"></section>
+
+  <section class="grid-main">
+    <div class="card">
+      <h2>Carte des stations (Réel vs Prédit &amp; Manquants)</h2>
+      <div class="legend-inline">
+        <span><i class="dot" style="background:#38bdf8;"></i>Donnée présente</span>
+        <span><i class="dot dot-missing"></i>Donnée manquante (reconstruite par les modèles)</span>
+      </div>
+      <div id="map"></div>
     </div>
-    <div class="card"><div style="height:460px; width:100%;">                        <script>window.PlotlyConfig = {MathJaxConfig: 'local'};</script>
-        <script charset="utf-8" src="https://cdn.plot.ly/plotly-4.1.1.min.js" integrity="sha256-O24V1F27f8pb0glCkelh3cVHLNiHAJ5gCaVtq2aNch8=" crossorigin="anonymous"></script>                <div id="0eb8b549-6f2c-4e20-9f8b-4081db0b2023" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script>                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("0eb8b549-6f2c-4e20-9f8b-4081db0b2023")) {                    Plotly.newPlot(                        "0eb8b549-6f2c-4e20-9f8b-4081db0b2023",                        [{"marker":{"color":"#2563EB"},"name":"MAE","x":["RandomForest","LightGBM","Krigeage","MLP","IDW"],"y":{"dtype":"f8","bdata":"Yjgkw57i3z952tOHfDHgP9lkLHfSNOA\u002fk6lebGNt4j\u002fHkJj5x3PkPw=="},"type":"bar","xaxis":"x","yaxis":"y"},{"marker":{"color":"#0EA5E9"},"name":"RMSE","x":["RandomForest","LightGBM","Krigeage","MLP","IDW"],"y":{"dtype":"f8","bdata":"thD3ysr15z\u002fh6VyMB\u002fToPxaLpyqweeg\u002fW6yC3oms6j9Rr7v+7CjvPw=="},"type":"bar","xaxis":"x","yaxis":"y"},{"marker":{"color":"#16A34A"},"name":"MAE standard","showlegend":false,"x":["RandomForest","LightGBM","Krigeage","MLP","IDW"],"y":{"dtype":"f8","bdata":"Yjgkw57i3z952tOHfDHgP9lkLHfSNOA\u002fk6lebGNt4j\u002fHkJj5x3PkPw=="},"type":"bar","xaxis":"x2","yaxis":"y2"},{"marker":{"color":"#EA580C"},"name":"Stress test 40 %","x":["RandomForest","LightGBM","Krigeage","MLP","IDW"],"y":{"dtype":"f8","bdata":"TmIQWDm06D9KDAIrhxbpPx+F61G4Huk\u002f+n5qvHST7D+DwMqhRbbvPw=="},"type":"bar","xaxis":"x2","yaxis":"y2"}],                        {"template":{"data":{"barpolar":[{"marker":{"line":{"color":"white","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"white","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"#C8D4E3","linecolor":"#C8D4E3","minorgridcolor":"#C8D4E3","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"#C8D4E3","linecolor":"#C8D4E3","minorgridcolor":"#C8D4E3","startlinecolor":"#2a3f5f"},"type":"carpet"}],"choropleth":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"choropleth"}],"contourcarpet":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"contourcarpet"}],"contour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"contour"}],"heatmap":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"heatmap"}],"histogram2dcontour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2dcontour"}],"histogram2d":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2d"}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"mesh3d":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"mesh3d"}],"parcoords":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"parcoords"}],"pie":[{"automargin":true,"type":"pie"}],"scatter3d":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatter3d"}],"scattercarpet":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattercarpet"}],"scattergeo":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattergeo"}],"scattergl":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattergl"}],"scattermap":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattermap"}],"scatterpolargl":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolargl"}],"scatterpolar":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolar"}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"scatterternary":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterternary"}],"surface":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"surface"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}]},"layout":{"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"autotypenumbers":"strict","coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]],"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]},"colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"geo":{"bgcolor":"white","lakecolor":"white","landcolor":"white","showlakes":true,"showland":true,"subunitcolor":"#C8D4E3"},"hoverlabel":{"align":"left"},"hovermode":"closest","paper_bgcolor":"white","plot_bgcolor":"white","polar":{"angularaxis":{"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":""},"bgcolor":"white","radialaxis":{"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":""}},"scene":{"xaxis":{"backgroundcolor":"white","gridcolor":"#DFE8F3","gridwidth":2,"linecolor":"#EBF0F8","showbackground":true,"ticks":"","zerolinecolor":"#EBF0F8"},"yaxis":{"backgroundcolor":"white","gridcolor":"#DFE8F3","gridwidth":2,"linecolor":"#EBF0F8","showbackground":true,"ticks":"","zerolinecolor":"#EBF0F8"},"zaxis":{"backgroundcolor":"white","gridcolor":"#DFE8F3","gridwidth":2,"linecolor":"#EBF0F8","showbackground":true,"ticks":"","zerolinecolor":"#EBF0F8"}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"ternary":{"aaxis":{"gridcolor":"#DFE8F3","linecolor":"#A2B1C6","ticks":""},"baxis":{"gridcolor":"#DFE8F3","linecolor":"#A2B1C6","ticks":""},"bgcolor":"white","caxis":{"gridcolor":"#DFE8F3","linecolor":"#A2B1C6","ticks":""}},"title":{"x":0.05},"xaxis":{"automargin":true,"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":"","title":{"standoff":15},"zerolinecolor":"#EBF0F8","zerolinewidth":2},"yaxis":{"automargin":true,"gridcolor":"#EBF0F8","linecolor":"#EBF0F8","ticks":"","title":{"standoff":15},"zerolinecolor":"#EBF0F8","zerolinewidth":2}}},"xaxis":{"anchor":"y","domain":[0.0,0.45]},"yaxis":{"anchor":"x","domain":[0.0,1.0]},"xaxis2":{"anchor":"y2","domain":[0.55,1.0]},"yaxis2":{"anchor":"x2","domain":[0.0,1.0]},"annotations":[{"font":{"size":16},"showarrow":false,"text":"Erreur MAE & RMSE par mod\u00e8le (validation spatiale)","x":0.225,"xanchor":"center","xref":"paper","y":1.0,"yanchor":"bottom","yref":"paper"},{"font":{"size":16},"showarrow":false,"text":"MAE en validation standard vs stress test (40 % masqu\u00e9s)","x":0.775,"xanchor":"center","xref":"paper","y":1.0,"yanchor":"bottom","yref":"paper"}],"margin":{"t":60,"b":40,"l":40,"r":30},"barmode":"group","height":460},                        {"responsive": true}                    )                };            </script>        </div></div>
-    <div class="card" style="margin-top: 20px;">
-      <h3>Synthèse des performances</h3>
-      <table>
-        <thead>
-          <tr><th>Modèle</th><th>MAE</th><th>RMSE</th><th>R²</th><th>MAE Stress 40 %</th></tr>
-        </thead>
-        <tbody>
-          <tr><td><strong>RandomForest</strong></td><td>0.498</td><td>0.749</td><td>0.976</td><td>0.772</td></tr>
-<tr><td><strong>LightGBM</strong></td><td>0.506</td><td>0.780</td><td>0.974</td><td>0.784</td></tr>
-<tr><td><strong>Krigeage</strong></td><td>0.506</td><td>0.765</td><td>0.975</td><td>0.785</td></tr>
-<tr><td><strong>MLP</strong></td><td>0.576</td><td>0.834</td><td>0.970</td><td>0.893</td></tr>
-<tr><td><strong>IDW</strong></td><td>0.639</td><td>0.974</td><td>0.959</td><td>0.991</td></tr>
-        </tbody>
-      </table>
+
+    <div class="card">
+      <h2>Réel vs Prédiction de chaque modèle (par station)</h2>
+      <p>Compare la valeur réelle (ou la valeur manquante = 0/vide) avec la prédiction de chaque modèle sur les stations sélectionnées.</p>
+      <canvas id="predByModelChart"></canvas>
     </div>
-  </main>
+  </section>
+
+  <section class="grid-sec">
+    <div class="card">
+      <h2>Erreur moyenne (MAE) par modèle</h2>
+      <p>Comparaison globale des modèles sur la variable sélectionnée.</p>
+      <canvas id="maeChart"></canvas>
+    </div>
+
+    <div class="card">
+      <h2>Détail Réel vs Prédictions (IDW, Krigeage, RF, LightGBM, MLP)</h2>
+      <p>Cliquez sur une ligne ou consultez les valeurs réelles et prédites station par station.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Station</th>
+              <th>État réel</th>
+              <th>Réel</th>
+              <th>IDW</th>
+              <th>Krigeage</th>
+              <th>RF</th>
+              <th>LightGBM</th>
+              <th>MLP</th>
+            </tr>
+          </thead>
+          <tbody id="detailTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const MODELS = ["IDW", "Krigeage", "Random Forest", "LightGBM", "MLP"];
+
+    const DEFAULT_DATA = {
+      metrics_by_var: {
+        temperature: {
+          unit: "°C",
+          bounds: [-30, 45],
+          r2_best: 0.94,
+          gain_vs_idw: 16.4,
+          latency_s: 0.42,
+          mae: [1.46, 1.28, 1.19, 1.12, 1.22]
+        },
+        humidity: {
+          unit: "%",
+          bounds: [0, 100],
+          r2_best: 0.91,
+          gain_vs_idw: 12.1,
+          latency_s: 0.45,
+          mae: [5.40, 4.90, 4.75, 4.61, 4.88]
+        },
+        wind_speed: {
+          unit: "m/s",
+          bounds: [0, 60],
+          r2_best: 0.90,
+          gain_vs_idw: 11.0,
+          latency_s: 0.44,
+          mae: [1.38, 1.29, 1.24, 1.21, 1.27]
+        },
+        pressure: {
+          unit: "hPa",
+          bounds: [900, 1060],
+          r2_best: 0.97,
+          gain_vs_idw: 14.2,
+          latency_s: 0.41,
+          mae: [0.85, 0.76, 0.74, 0.71, 0.75]
+        }
+      },
+      stations: [
+        {
+          id: "ST01", name: "Pointe du Raz", lat: 48.037, lon: -4.742,
+          real: { temperature: 11.8, humidity: 84, wind_speed: 9.4, pressure: 1016.2 },
+          predictions: {
+            temperature: { IDW: 11.5, Krigeage: 11.7, "Random Forest": 11.8, LightGBM: 11.8, MLP: 11.6 },
+            humidity: { IDW: 83, Krigeage: 84, "Random Forest": 84, LightGBM: 84, MLP: 83 },
+            wind_speed: { IDW: 8.9, Krigeage: 9.1, "Random Forest": 9.3, LightGBM: 9.4, MLP: 9.2 },
+            pressure: { IDW: 1016.0, Krigeage: 1016.1, "Random Forest": 1016.2, LightGBM: 1016.2, MLP: 1016.1 }
+          }
+        },
+        {
+          id: "ST02", name: "Brest Guipavas", lat: 48.448, lon: -4.418,
+          real: { temperature: null, humidity: 81, wind_speed: 7.2, pressure: 1016.8 },
+          predictions: {
+            temperature: { IDW: 11.9, Krigeage: 12.1, "Random Forest": 12.2, LightGBM: 12.1, MLP: 12.0 },
+            humidity: { IDW: 80, Krigeage: 81, "Random Forest": 81, LightGBM: 81, MLP: 80 },
+            wind_speed: { IDW: 7.0, Krigeage: 7.1, "Random Forest": 7.2, LightGBM: 7.2, MLP: 7.1 },
+            pressure: { IDW: 1016.7, Krigeage: 1016.8, "Random Forest": 1016.8, LightGBM: 1016.8, MLP: 1016.7 }
+          }
+        },
+        {
+          id: "ST03", name: "Roscoff", lat: 48.726, lon: -3.984,
+          real: { temperature: 12.4, humidity: null, wind_speed: 6.8, pressure: 1017.1 },
+          predictions: {
+            temperature: { IDW: 12.1, Krigeage: 12.3, "Random Forest": 12.4, LightGBM: 12.4, MLP: 12.2 },
+            humidity: { IDW: 81, Krigeage: 82, "Random Forest": 82, LightGBM: 82, MLP: 81 },
+            wind_speed: { IDW: 6.6, Krigeage: 6.7, "Random Forest": 6.8, LightGBM: 6.8, MLP: 6.7 },
+            pressure: { IDW: 1017.0, Krigeage: 1017.1, "Random Forest": 1017.1, LightGBM: 1017.1, MLP: 1017.0 }
+          }
+        },
+        {
+          id: "ST04", name: "Lorient", lat: 47.761, lon: -3.440,
+          real: { temperature: 12.7, humidity: 78, wind_speed: null, pressure: 1017.0 },
+          predictions: {
+            temperature: { IDW: 12.4, Krigeage: 12.6, "Random Forest": 12.7, LightGBM: 12.7, MLP: 12.5 },
+            humidity: { IDW: 79, Krigeage: 78, "Random Forest": 78, LightGBM: 78, MLP: 78 },
+            wind_speed: { IDW: 5.1, Krigeage: 5.2, "Random Forest": 5.3, LightGBM: 5.3, MLP: 5.2 },
+            pressure: { IDW: 1016.9, Krigeage: 1017.0, "Random Forest": 1017.0, LightGBM: 1017.0, MLP: 1016.9 }
+          }
+        },
+        {
+          id: "ST05", name: "Monts d'Arrée", lat: 48.356, lon: -3.880,
+          real: { temperature: null, humidity: 86, wind_speed: 7.8, pressure: 1016.9 },
+          predictions: {
+            temperature: { IDW: 11.4, Krigeage: 10.9, "Random Forest": 10.7, LightGBM: 10.6, MLP: 10.8 },
+            humidity: { IDW: 84, Krigeage: 85, "Random Forest": 86, LightGBM: 86, MLP: 85 },
+            wind_speed: { IDW: 7.1, Krigeage: 7.5, "Random Forest": 7.7, LightGBM: 7.8, MLP: 7.6 },
+            pressure: { IDW: 1016.8, Krigeage: 1016.9, "Random Forest": 1016.9, LightGBM: 1016.9, MLP: 1016.8 }
+          }
+        },
+        {
+          id: "ST06", name: "Rennes Saint-Jacques", lat: 48.069, lon: -1.734,
+          real: { temperature: 13.4, humidity: 74, wind_speed: 4.4, pressure: 1018.1 },
+          predictions: {
+            temperature: { IDW: 12.9, Krigeage: 13.2, "Random Forest": 13.3, LightGBM: 13.4, MLP: 13.2 },
+            humidity: { IDW: 76, Krigeage: 75, "Random Forest": 74, LightGBM: 74, MLP: 75 },
+            wind_speed: { IDW: 4.7, Krigeage: 4.5, "Random Forest": 4.4, LightGBM: 4.4, MLP: 4.5 },
+            pressure: { IDW: 1018.0, Krigeage: 1018.1, "Random Forest": 1018.1, LightGBM: 1018.1, MLP: 1018.0 }
+          }
+        },
+        {
+          id: "ST07", name: "Saint-Malo", lat: 48.649, lon: -2.026,
+          real: { temperature: 12.3, humidity: 80, wind_speed: 6.4, pressure: 1017.9 },
+          predictions: {
+            temperature: { IDW: 12.0, Krigeage: 12.2, "Random Forest": 12.3, LightGBM: 12.3, MLP: 12.1 },
+            humidity: { IDW: 81, Krigeage: 80, "Random Forest": 80, LightGBM: 80, MLP: 80 },
+            wind_speed: { IDW: 6.1, Krigeage: 6.3, "Random Forest": 6.4, LightGBM: 6.4, MLP: 6.2 },
+            pressure: { IDW: 1017.8, Krigeage: 1017.9, "Random Forest": 1017.9, LightGBM: 1017.9, MLP: 1017.8 }
+          }
+        }
+      ]
+    };
+
+    let currentData = structuredClone(DEFAULT_DATA);
+    let predByModelChart = null;
+    let maeChart = null;
+    let map = null;
+    let markersLayer = null;
+
+    function initMap() {
+      map = L.map("map").setView([48.20, -3.15], 8);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap contributors",
+        maxZoom: 16
+      }).addTo(map);
+      markersLayer = L.layerGroup().addTo(map);
+    }
+
+    function isRealMissing(station, vKey) {
+      const val = station.real?.[vKey];
+      return val === null || val === undefined || val === "" || Number.isNaN(Number(val));
+    }
+
+    function getDisplayedValue(station, vKey, sourceMode) {
+      if (sourceMode === "real") {
+        if (isRealMissing(station, vKey)) return null;
+        return Number(station.real[vKey]);
+      }
+      const pVal = station.predictions?.[vKey]?.[sourceMode];
+      return pVal === null || pVal === undefined || Number.isNaN(Number(pVal)) ? null : Number(pVal);
+    }
+
+    function renderAll() {
+      const vKey = document.getElementById("varSelect").value;
+      const sourceMode = document.getElementById("sourceModeSelect").value;
+      const missingFilter = document.getElementById("missingFilterSelect").value;
+
+      const meta = currentData.metrics_by_var[vKey] || currentData.metrics_by_var.temperature;
+      const stations = currentData.stations.filter(st => {
+        const missing = isRealMissing(st, vKey);
+        if (missingFilter === "missing_only") return missing;
+        if (missingFilter === "available_only") return !missing;
+        return true;
+      });
+
+      const missingCount = currentData.stations.filter(st => isRealMissing(st, vKey)).length;
+      const presentCount = currentData.stations.length - missingCount;
+
+      document.getElementById("kpiGrid").innerHTML = `
+        <div class="kpi">
+          <div class="label">Données réelles présentes</div>
+          <div class="value ok">${presentCount}</div>
+          <div class="sub">Sur ${currentData.stations.length} stations</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Données manquantes</div>
+          <div class="value danger">${missingCount}</div>
+          <div class="sub">Marquées en rouge sur la carte</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Mode carte actif</div>
+          <div class="value">${sourceMode === "real" ? "Réel" : sourceMode}</div>
+          <div class="sub">Variable : ${vKey} (${meta.unit})</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Gain MAE vs IDW</div>
+          <div class="value ok">+${Number(meta.gain_vs_idw).toFixed(1)} %</div>
+          <div class="sub">R² meilleur modèle : ${Number(meta.r2_best).toFixed(2)}</div>
+        </div>
+      `;
+
+      renderMap(stations, meta, vKey, sourceMode);
+      renderPredByModelChart(stations, meta, vKey);
+      renderMaeChart(meta);
+      renderTable(stations, meta, vKey);
+    }
+
+    function renderMap(stations, meta, vKey, sourceMode) {
+      markersLayer.clearLayers();
+      stations.forEach(st => {
+        const missing = isRealMissing(st, vKey);
+        const val = getDisplayedValue(st, vKey, sourceMode);
+
+        const circle = L.circleMarker([st.lat, st.lon], {
+          radius: missing ? 11 : 9,
+          fillColor: missing ? "#ef4444" : (sourceMode === "real" ? "#38bdf8" : "#22c55e"),
+          color: missing ? "#fecaca" : "#0f172a",
+          weight: missing ? 3 : 2,
+          opacity: 1,
+          fillOpacity: 0.9
+        });
+
+        const predsHtml = MODELS.map(m => {
+          const pv = st.predictions?.[vKey]?.[m];
+          return `<li><b>${m}</b> : ${pv !== undefined && pv !== null ? Number(pv).toFixed(2) + " " + meta.unit : "—"}</li>`;
+        }).join("");
+
+        circle.bindPopup(`
+          <div style="color:#0f172a;font-size:12.5px;line-height:1.45;">
+            <strong>${st.name}</strong> (${st.id || ""})<br/>
+            État réel : <b>${missing ? "MANQUANT" : "Présent (" + Number(st.real[vKey]).toFixed(2) + " " + meta.unit + ")"}</b><br/>
+            Affiché (${sourceMode}) : <b>${val !== null ? val.toFixed(2) + " " + meta.unit : "Donnée manquante"}</b>
+            <ul style="margin:6px 0 0 16px;padding:0;">${predsHtml}</ul>
+          </div>
+        `);
+        circle.addTo(markersLayer);
+      });
+    }
+
+    function renderPredByModelChart(stations, meta, vKey) {
+      if (predByModelChart) predByModelChart.destroy();
+      const labels = stations.map(s => s.name);
+      const realSeries = stations.map(s => (isRealMissing(s, vKey) ? null : Number(s.real[vKey])));
+
+      const palette = {
+        IDW: "#94a3b8",
+        Krigeage: "#38bdf8",
+        "Random Forest": "#22c55e",
+        LightGBM: "#f59e0b",
+        MLP: "#a855f7"
+      };
+
+      const datasets = [
+        {
+          label: `Réel (${meta.unit})`,
+          data: realSeries,
+          backgroundColor: "#f8fafc",
+          borderColor: "#f8fafc",
+          borderWidth: 1
+        },
+        ...MODELS.map(m => ({
+          label: `${m} (${meta.unit})`,
+          data: stations.map(s => {
+            const pv = s.predictions?.[vKey]?.[m];
+            return pv !== undefined && pv !== null ? Number(pv) : null;
+          }),
+          backgroundColor: palette[m] || "#38bdf8"
+        }))
+      ];
+
+      predByModelChart = new Chart(document.getElementById("predByModelChart").getContext("2d"), {
+        type: "bar",
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          scales: {
+            x: { ticks: { color: "#cbd5e1" }, grid: { display: false } },
+            y: { ticks: { color: "#cbd5e1" }, grid: { color: "#334155" } }
+          },
+          plugins: {
+            legend: { labels: { color: "#cbd5e1", boxWidth: 12 } }
+          }
+        }
+      });
+    }
+
+    function renderMaeChart(meta) {
+      if (maeChart) maeChart.destroy();
+      maeChart = new Chart(document.getElementById("maeChart").getContext("2d"), {
+        type: "bar",
+        data: {
+          labels: MODELS,
+          datasets: [{
+            label: `MAE (${meta.unit})`,
+            data: meta.mae,
+            backgroundColor: ["#94a3b8", "#38bdf8", "#22c55e", "#f59e0b", "#a855f7"],
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: "#cbd5e1" }, grid: { display: false } },
+            y: { ticks: { color: "#cbd5e1" }, grid: { color: "#334155" } }
+          }
+        }
+      });
+    }
+
+    function renderTable(stations, meta, vKey) {
+      const tbody = document.getElementById("detailTableBody");
+      if (!stations.length) {
+        tbody.innerHTML = `<tr><td colspan="8" style="color:#94a3b8;">Aucune station pour ce filtre.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = stations.map(st => {
+        const missing = isRealMissing(st, vKey);
+        const realText = missing ? "—" : Number(st.real[vKey]).toFixed(2);
+        const stateBadge = missing
+          ? `<span class="tag-missing">Manquant</span>`
+          : `<span class="tag-ok">Présent</span>`;
+
+        const cols = MODELS.map(m => {
+          const pv = st.predictions?.[vKey]?.[m];
+          return `<td>${pv !== undefined && pv !== null ? Number(pv).toFixed(2) : "—"}</td>`;
+        }).join("");
+
+        return `
+          <tr>
+            <td><strong>${st.name}</strong></td>
+            <td>${stateBadge}</td>
+            <td><strong>${realText}</strong></td>
+            ${cols}
+          </tr>
+        `;
+      }).join("");
+    }
+
+    // Import JSON / CSV
+    document.getElementById("fileInput").addEventListener("change", async e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const text = await file.text();
+
+      if (file.name.toLowerCase().endsWith(".json")) {
+        try {
+          const parsed = JSON.parse(text);
+          if (parsed.metrics_by_var) {
+            currentData.metrics_by_var = { ...currentData.metrics_by_var, ...parsed.metrics_by_var };
+          }
+          if (Array.isArray(parsed.stations) && parsed.stations.length) {
+            currentData.stations = parsed.stations;
+          }
+          document.getElementById("sourceBadge").textContent = "Données personnalisées (JSON)";
+          document.getElementById("sourceBadge").className = "badge custom";
+          document.getElementById("statusMsg").textContent = `Importé : ${file.name}`;
+          renderAll();
+        } catch {
+          document.getElementById("statusMsg").textContent = "Erreur : JSON invalide.";
+        }
+      } else if (file.name.toLowerCase().endsWith(".csv")) {
+        const lines = text.trim().split(/\r?\n/).filter(Boolean);
+        const sep = lines[0].includes(";") ? ";" : ",";
+        const headers = lines[0].split(sep).map(h => h.trim().replace(/^"|"$/g, ""));
+        const rows = lines.slice(1).map(l => {
+          const c = l.split(sep).map(x => x.trim().replace(/^"|"$/g, ""));
+          const obj = {};
+          headers.forEach((h, i) => { obj[h] = c[i]; });
+          return obj;
+        });
+
+        const stations = rows
+          .filter(r => Number.isFinite(Number(r.lat)) && Number.isFinite(Number(r.lon)))
+          .map((r, idx) => {
+            const realNum = r.real !== "" && r.real !== undefined && !Number.isNaN(Number(r.real)) ? Number(r.real) : null;
+            const pIdw = Number.isFinite(Number(r.IDW ?? r.idw)) ? Number(r.IDW ?? r.idw) : realNum;
+            const pKrig = Number.isFinite(Number(r.Krigeage ?? r.krigeage)) ? Number(r.Krigeage ?? r.krigeage) : realNum;
+            const pRf = Number.isFinite(Number(r["Random Forest"] ?? r.rf)) ? Number(r["Random Forest"] ?? r.rf) : realNum;
+            const pLgb = Number.isFinite(Number(r.LightGBM ?? r.lgb)) ? Number(r.LightGBM ?? r.lgb) : realNum;
+            const pMlp = Number.isFinite(Number(r.MLP ?? r.mlp)) ? Number(r.MLP ?? r.mlp) : realNum;
+
+            return {
+              id: r.station_id || r.id || `ST${idx + 1}`,
+              name: r.name || `Station ${idx + 1}`,
+              lat: Number(r.lat),
+              lon: Number(r.lon),
+              real: { temperature: realNum, humidity: realNum, wind_speed: realNum, pressure: realNum },
+              predictions: {
+                temperature: { IDW: pIdw, Krigeage: pKrig, "Random Forest": pRf, LightGBM: pLgb, MLP: pMlp },
+                humidity: { IDW: pIdw, Krigeage: pKrig, "Random Forest": pRf, LightGBM: pLgb, MLP: pMlp },
+                wind_speed: { IDW: pIdw, Krigeage: pKrig, "Random Forest": pRf, LightGBM: pLgb, MLP: pMlp },
+                pressure: { IDW: pIdw, Krigeage: pKrig, "Random Forest": pRf, LightGBM: pLgb, MLP: pMlp }
+              }
+            };
+          });
+
+        if (stations.length) {
+          currentData.stations = stations;
+          document.getElementById("sourceBadge").textContent = "Données personnalisées (CSV)";
+          document.getElementById("sourceBadge").className = "badge custom";
+          document.getElementById("statusMsg").textContent = `${stations.length} stations chargées depuis ${file.name}`;
+          renderAll();
+        }
+      }
+      e.target.value = "";
+    });
+
+    document.getElementById("downloadTemplateBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(DEFAULT_DATA, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "weathergrid_predictions_template.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("exportCurrentBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(currentData, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "weathergrid_predictions_export.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      currentData = structuredClone(DEFAULT_DATA);
+      document.getElementById("varSelect").value = "temperature";
+      document.getElementById("sourceModeSelect").value = "real";
+      document.getElementById("missingFilterSelect").value = "all";
+      document.getElementById("sourceBadge").textContent = "Jeu intégré (démo)";
+      document.getElementById("sourceBadge").className = "badge";
+      document.getElementById("statusMsg").textContent = "Réinitialisé.";
+      renderAll();
+    });
+
+    ["varSelect", "sourceModeSelect", "missingFilterSelect"].forEach(id => {
+      document.getElementById(id).addEventListener("change", renderAll);
+    });
+
+    initMap();
+    renderAll();
+  </script>
 </body>
 </html>
