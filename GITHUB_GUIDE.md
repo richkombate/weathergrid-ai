@@ -6,8 +6,8 @@
 2. Créer un compte sur https://github.com
 3. Configurer votre identité :
    ```bash
-   git config --global user.name "WOMBOURE Yokoti"
-   git config --global user.email "yokotiwomboure@gmail.com"
+   git config --global user.name "Gountande KOMBATE"
+   git config --global user.email "votre-email@exemple.com"
    git config --global init.defaultBranch main
    ```
 
