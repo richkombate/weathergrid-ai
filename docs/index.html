@@ -1,775 +1,111 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WeatherGrid AI — Réel, Manquants &amp; Prédictions par modèle</title>
-
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-  <style>
-    :root {
-      --bg: #0b1120;
-      --panel: #111827;
-      --panel-2: #1e293b;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-2: #22c55e;
-      --warn: #f59e0b;
-      --danger: #ef4444;
-      --purple: #a855f7;
-      --border: #334155;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-      padding: 20px;
-    }
-
-    header {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 14px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px 20px;
-      margin-bottom: 16px;
-    }
-
-    h1 { font-size: 1.4rem; font-weight: 700; }
-    .subtitle { color: var(--muted); font-size: 0.86rem; margin-top: 2px; }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      font-size: 0.76rem;
-      padding: 3px 10px;
-      border-radius: 999px;
-      background: rgba(56, 189, 248, 0.14);
-      color: var(--accent);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      margin-left: 8px;
-    }
-
-    .badge.custom {
-      background: rgba(34, 197, 94, 0.14);
-      color: var(--accent-2);
-      border-color: rgba(34, 197, 94, 0.35);
-    }
-
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px 18px;
-      margin-bottom: 16px;
-    }
-
-    label {
-      font-size: 0.84rem;
-      color: var(--muted);
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    select, button, .file-btn {
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      padding: 7px 11px;
-      border-radius: 8px;
-      font-size: 0.84rem;
-      cursor: pointer;
-    }
-
-    select:hover, button:hover, .file-btn:hover {
-      border-color: var(--accent);
-      background: #26354d;
-    }
-
-    input[type="file"] { display: none; }
-
-    .status-msg {
-      margin-left: auto;
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
-
-    .kpis {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-
-    .kpi {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 16px;
-    }
-
-    .kpi .label { color: var(--muted); font-size: 0.74rem; text-transform: uppercase; }
-    .kpi .value { font-size: 1.4rem; font-weight: 700; margin: 4px 0 2px; color: var(--accent); }
-    .kpi .ok { color: var(--accent-2); }
-    .kpi .danger { color: var(--danger); }
-    .kpi .sub { color: var(--muted); font-size: 0.78rem; }
-
-    .grid-main {
-      display: grid;
-      grid-template-columns: 1.15fr 1fr;
-      gap: 16px;
-      margin-bottom: 16px;
-    }
-
-    .grid-sec {
-      display: grid;
-      grid-template-columns: 1.3fr 1fr;
-      gap: 16px;
-      margin-bottom: 16px;
-    }
-
-    @media (max-width: 1050px) {
-      .grid-main, .grid-sec { grid-template-columns: 1fr; }
-    }
-
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px 18px;
-    }
-
-    .card h2 { font-size: 1.02rem; margin-bottom: 4px; }
-    .card p { color: var(--muted); font-size: 0.82rem; margin-bottom: 10px; }
-
-    .legend-inline {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px;
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-bottom: 8px;
-    }
-
-    .dot {
-      display: inline-block;
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      margin-right: 5px;
-      vertical-align: middle;
-    }
-
-    .dot-missing {
-      background: var(--danger);
-      border: 2px solid #fecaca;
-      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.45);
-    }
-
-    #map {
-      width: 100%;
-      height: 370px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-    }
-
-    canvas { max-height: 310px; }
-
-    .table-wrap {
-      overflow: auto;
-      max-height: 320px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.8rem;
-    }
-
-    th, td {
-      padding: 7px 9px;
-      text-align: left;
-      border-bottom: 1px solid var(--border);
-      white-space: nowrap;
-    }
-
-    th {
-      background: var(--panel-2);
-      position: sticky;
-      top: 0;
-      color: #e2e8f0;
-    }
-
-    .tag-missing {
-      background: rgba(239, 68, 68, 0.2);
-      color: #fca5a5;
-      border: 1px solid rgba(239, 68, 68, 0.5);
-      padding: 2px 7px;
-      border-radius: 999px;
-      font-size: 0.72rem;
-      font-weight: 600;
-    }
-
-    .tag-ok {
-      background: rgba(34, 197, 94, 0.16);
-      color: #86efac;
-      padding: 2px 7px;
-      border-radius: 999px;
-      font-size: 0.72rem;
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WeatherGrid AI : la météo entre les capteurs</title>
+<meta name="description" content="Cinq méthodes d'interpolation météo comparées sur 39 stations bretonnes, année 2024.">
+<style>
+:root{--plan:#f9f9f9;--carte:#fff;--encre:#191919;--encre2:#666;--grille:#e7e7e7;--axe:#c2c2c2;--bleu:#257de0;--gris:#a3a3a3;--c0:204,227,253;--c1:15,74,150;--lien:#1757ac}
+@media (prefers-color-scheme:dark){:root{--plan:#0b0b0b;--carte:#191919;--encre:#efefef;--encre2:#9c9c9c;--grille:#303030;--axe:#474747;--bleu:#338ced;--gris:#7a7a7a;--c0:23,50,90;--c1:132,185,243;--lien:#84b9f3}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--plan);color:var(--encre);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.page{max-width:1120px;margin:0 auto;padding:40px 20px 56px}
+h1{font-size:clamp(1.8rem,4vw,2.6rem);line-height:1.15;margin:0 0 12px;max-width:22ch}
+h2{font-size:1.25rem;margin:0 0 4px}
+p{margin:0 0 12px;max-width:70ch}
+.sous{color:var(--encre2);font-size:.92rem}
+a{color:var(--lien)}
+.chiffres{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:28px 0 36px}
+.chiffres b{display:block;font-size:1.9rem;line-height:1.2}
+.chiffres span{color:var(--encre2);font-size:.9rem}
+.carte{background:var(--carte);border:1px solid var(--grille);border-radius:12px;padding:22px;margin-bottom:20px;min-width:0}
+.deux{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.choix{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.choix button{font:inherit;color:var(--encre);background:var(--carte);border:1px solid var(--axe);border-radius:8px;padding:8px 14px;cursor:pointer}
+.choix button[aria-pressed=true]{background:var(--encre);color:var(--carte);border-color:var(--encre)}
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--bleu);outline-offset:2px}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{fill:var(--encre);font-size:14px;font-family:inherit}
+svg .t2{fill:var(--encre2);font-size:13px}
+.defile{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.93rem;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--grille);white-space:nowrap}
+th{color:var(--encre2);font-weight:600}
+th:first-child,td:first-child{text-align:left}
+img{width:100%;height:auto;border-radius:8px;background:#fff}
+.legende{display:flex;gap:18px;color:var(--encre2);font-size:.9rem;margin:8px 0}
+.legende i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px}
+#bulle{position:fixed;pointer-events:none;background:var(--encre);color:var(--carte);font-size:.85rem;padding:7px 10px;border-radius:7px;max-width:260px;opacity:0;z-index:9}
+footer{color:var(--encre2);font-size:.9rem;margin-top:28px}
+@media(max-width:760px){.chiffres{grid-template-columns:1fr 1fr}.deux{grid-template-columns:1fr;gap:0}.page{padding-top:26px}.carte{padding:16px}}
+</style>
 </head>
 <body>
-  <header>
-    <div>
-      <h1>
-        WeatherGrid AI — Réel, Manquants &amp; Prédictions par modèle
-        <span class="badge" id="sourceBadge">Jeu intégré (démo)</span>
-      </h1>
-      <div class="subtitle">
-        Visualisation des valeurs réelles, points à donnée manquante et prédictions de chaque modèle (IDW, Krigeage, RF, LightGBM, MLP)
-      </div>
-    </div>
-    <div>
-      <button id="downloadTemplateBtn">Télécharger modèle JSON</button>
-      <button id="exportCurrentBtn">Exporter JSON</button>
-    </div>
-  </header>
+<main class="page">
+<h1>Estimer la météo là où il n'y a pas de capteur</h1>
+<p>Cinq méthodes sont comparées sur 39 sites de Bretagne, avec les données horaires de 2024. On cache des stations, on les fait deviner aux modèles, puis on mesure l'erreur.</p>
+<p class="sous">Projet de Gountande KOMBATE · <a href="https://github.com/richkombate/weathergrid-ai">Code, notebook et méthode</a></p>
+<div class="chiffres" id="chiffres"></div>
 
-  <section class="toolbar">
-    <label>
-      Variable :
-      <select id="varSelect">
-        <option value="temperature">Température (°C)</option>
-        <option value="humidity">Humidité relative (%)</option>
-        <option value="wind_speed">Vent (m/s)</option>
-        <option value="pressure">Pression (hPa)</option>
-      </select>
-    </label>
+<div class="choix" id="choix" role="group" aria-label="Variable météo"></div>
+<div class="deux">
+<section class="carte"><h2 id="tBarres"></h2><p class="sous">Erreur absolue moyenne sur des stations jamais vues à l'entraînement. Plus la barre est courte, mieux c'est.</p><div id="barres"></div><p id="lecture" style="margin-top:14px"></p></section>
+<section class="carte"><h2 id="tCarte"></h2><p class="sous">Une valeur par station. Survolez un point pour le détail.</p><div id="plan"></div><div class="legende" id="echelle"></div></section>
+</div>
 
-    <label>
-      Affichage carte :
-      <select id="sourceModeSelect">
-        <option value="real">Données réelles (observées)</option>
-        <option value="IDW">Prédiction — IDW</option>
-        <option value="Krigeage">Prédiction — Krigeage</option>
-        <option value="Random Forest">Prédiction — Random Forest</option>
-        <option value="LightGBM">Prédiction — LightGBM</option>
-        <option value="MLP">Prédiction — MLP</option>
-      </select>
-    </label>
+<section class="carte"><h2>Le meilleur modèle change selon la situation</h2><p class="sous">Erreur du meilleur modèle comparée à celle de l'IDW (IDW = 100).</p>
+<div class="legende"><span><i style="background:var(--bleu)"></i>Meilleur modèle</span><span><i style="background:var(--gris)"></i>IDW, méthode de référence</span></div><div id="scenarios"></div></section>
 
-    <label>
-      Filtre manquants :
-      <select id="missingFilterSelect">
-        <option value="all">Toutes les stations</option>
-        <option value="missing_only">Uniquement données manquantes</option>
-        <option value="available_only">Uniquement données présentes</option>
-      </select>
-    </label>
+<section class="carte"><h2>Un capteur en panne se corrige, un capteur bruité beaucoup moins</h2><p class="sous">Erreur sur la température (°C) selon la qualité des données reçues. Chaque case donne l'erreur ; la couleur va de la plus faible à la plus forte.</p><div class="defile"><table id="robustesse"></table></div></section>
 
-    <label class="file-btn">
-      Charger JSON / CSV
-      <input type="file" id="fileInput" accept=".json,.csv" />
-    </label>
+<section class="carte"><h2>Une même heure vue par chaque modèle</h2><p class="sous">Température du 30 juillet 2024 à 15 h UTC. La dernière carte montre l'incertitude du krigeage.</p><a href="figures/03_cartes_temperature.png"><img src="figures/03_cartes_temperature.png" alt="Cartes de température en Bretagne selon les cinq modèles, et incertitude du krigeage" loading="lazy"></a></section>
 
-    <button id="resetBtn">Réinitialiser</button>
-    <span class="status-msg" id="statusMsg">Prêt — les points rouges signalent les données manquantes.</span>
-  </section>
+<section class="carte"><h2>Les îles et les caps restent les plus difficiles</h2><p class="sous">Chaque station est cachée à son tour. Belle-Île (BEL), Ouessant (OUE) et la Pointe du Raz (RAZ) ont les plus fortes erreurs.</p><a href="figures/03_A1c_loso_par_station.png"><img src="figures/03_A1c_loso_par_station.png" alt="Erreur par station cachée pour l'IDW, le krigeage et LightGBM" loading="lazy"></a></section>
 
-  <section class="kpis" id="kpiGrid"></section>
-
-  <section class="grid-main">
-    <div class="card">
-      <h2>Carte des stations (Réel vs Prédit &amp; Manquants)</h2>
-      <div class="legend-inline">
-        <span><i class="dot" style="background:#38bdf8;"></i>Donnée présente</span>
-        <span><i class="dot dot-missing"></i>Donnée manquante (reconstruite par les modèles)</span>
-      </div>
-      <div id="map"></div>
-    </div>
-
-    <div class="card">
-      <h2>Réel vs Prédiction de chaque modèle (par station)</h2>
-      <p>Compare la valeur réelle (ou la valeur manquante = 0/vide) avec la prédiction de chaque modèle sur les stations sélectionnées.</p>
-      <canvas id="predByModelChart"></canvas>
-    </div>
-  </section>
-
-  <section class="grid-sec">
-    <div class="card">
-      <h2>Erreur moyenne (MAE) par modèle</h2>
-      <p>Comparaison globale des modèles sur la variable sélectionnée.</p>
-      <canvas id="maeChart"></canvas>
-    </div>
-
-    <div class="card">
-      <h2>Détail Réel vs Prédictions (IDW, Krigeage, RF, LightGBM, MLP)</h2>
-      <p>Cliquez sur une ligne ou consultez les valeurs réelles et prédites station par station.</p>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Station</th>
-              <th>État réel</th>
-              <th>Réel</th>
-              <th>IDW</th>
-              <th>Krigeage</th>
-              <th>RF</th>
-              <th>LightGBM</th>
-              <th>MLP</th>
-            </tr>
-          </thead>
-          <tbody id="detailTableBody"></tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <script>
-    const MODELS = ["IDW", "Krigeage", "Random Forest", "LightGBM", "MLP"];
-
-    const DEFAULT_DATA = {
-      metrics_by_var: {
-        temperature: {
-          unit: "°C",
-          bounds: [-30, 45],
-          r2_best: 0.94,
-          gain_vs_idw: 16.4,
-          latency_s: 0.42,
-          mae: [1.46, 1.28, 1.19, 1.12, 1.22]
-        },
-        humidity: {
-          unit: "%",
-          bounds: [0, 100],
-          r2_best: 0.91,
-          gain_vs_idw: 12.1,
-          latency_s: 0.45,
-          mae: [5.40, 4.90, 4.75, 4.61, 4.88]
-        },
-        wind_speed: {
-          unit: "m/s",
-          bounds: [0, 60],
-          r2_best: 0.90,
-          gain_vs_idw: 11.0,
-          latency_s: 0.44,
-          mae: [1.38, 1.29, 1.24, 1.21, 1.27]
-        },
-        pressure: {
-          unit: "hPa",
-          bounds: [900, 1060],
-          r2_best: 0.97,
-          gain_vs_idw: 14.2,
-          latency_s: 0.41,
-          mae: [0.85, 0.76, 0.74, 0.71, 0.75]
-        }
-      },
-      stations: [
-        {
-          id: "ST01", name: "Pointe du Raz", lat: 48.037, lon: -4.742,
-          real: { temperature: 11.8, humidity: 84, wind_speed: 9.4, pressure: 1016.2 },
-          predictions: {
-            temperature: { IDW: 11.5, Krigeage: 11.7, "Random Forest": 11.8, LightGBM: 11.8, MLP: 11.6 },
-            humidity: { IDW: 83, Krigeage: 84, "Random Forest": 84, LightGBM: 84, MLP: 83 },
-            wind_speed: { IDW: 8.9, Krigeage: 9.1, "Random Forest": 9.3, LightGBM: 9.4, MLP: 9.2 },
-            pressure: { IDW: 1016.0, Krigeage: 1016.1, "Random Forest": 1016.2, LightGBM: 1016.2, MLP: 1016.1 }
-          }
-        },
-        {
-          id: "ST02", name: "Brest Guipavas", lat: 48.448, lon: -4.418,
-          real: { temperature: null, humidity: 81, wind_speed: 7.2, pressure: 1016.8 },
-          predictions: {
-            temperature: { IDW: 11.9, Krigeage: 12.1, "Random Forest": 12.2, LightGBM: 12.1, MLP: 12.0 },
-            humidity: { IDW: 80, Krigeage: 81, "Random Forest": 81, LightGBM: 81, MLP: 80 },
-            wind_speed: { IDW: 7.0, Krigeage: 7.1, "Random Forest": 7.2, LightGBM: 7.2, MLP: 7.1 },
-            pressure: { IDW: 1016.7, Krigeage: 1016.8, "Random Forest": 1016.8, LightGBM: 1016.8, MLP: 1016.7 }
-          }
-        },
-        {
-          id: "ST03", name: "Roscoff", lat: 48.726, lon: -3.984,
-          real: { temperature: 12.4, humidity: null, wind_speed: 6.8, pressure: 1017.1 },
-          predictions: {
-            temperature: { IDW: 12.1, Krigeage: 12.3, "Random Forest": 12.4, LightGBM: 12.4, MLP: 12.2 },
-            humidity: { IDW: 81, Krigeage: 82, "Random Forest": 82, LightGBM: 82, MLP: 81 },
-            wind_speed: { IDW: 6.6, Krigeage: 6.7, "Random Forest": 6.8, LightGBM: 6.8, MLP: 6.7 },
-            pressure: { IDW: 1017.0, Krigeage: 1017.1, "Random Forest": 1017.1, LightGBM: 1017.1, MLP: 1017.0 }
-          }
-        },
-        {
-          id: "ST04", name: "Lorient", lat: 47.761, lon: -3.440,
-          real: { temperature: 12.7, humidity: 78, wind_speed: null, pressure: 1017.0 },
-          predictions: {
-            temperature: { IDW: 12.4, Krigeage: 12.6, "Random Forest": 12.7, LightGBM: 12.7, MLP: 12.5 },
-            humidity: { IDW: 79, Krigeage: 78, "Random Forest": 78, LightGBM: 78, MLP: 78 },
-            wind_speed: { IDW: 5.1, Krigeage: 5.2, "Random Forest": 5.3, LightGBM: 5.3, MLP: 5.2 },
-            pressure: { IDW: 1016.9, Krigeage: 1017.0, "Random Forest": 1017.0, LightGBM: 1017.0, MLP: 1016.9 }
-          }
-        },
-        {
-          id: "ST05", name: "Monts d'Arrée", lat: 48.356, lon: -3.880,
-          real: { temperature: null, humidity: 86, wind_speed: 7.8, pressure: 1016.9 },
-          predictions: {
-            temperature: { IDW: 11.4, Krigeage: 10.9, "Random Forest": 10.7, LightGBM: 10.6, MLP: 10.8 },
-            humidity: { IDW: 84, Krigeage: 85, "Random Forest": 86, LightGBM: 86, MLP: 85 },
-            wind_speed: { IDW: 7.1, Krigeage: 7.5, "Random Forest": 7.7, LightGBM: 7.8, MLP: 7.6 },
-            pressure: { IDW: 1016.8, Krigeage: 1016.9, "Random Forest": 1016.9, LightGBM: 1016.9, MLP: 1016.8 }
-          }
-        },
-        {
-          id: "ST06", name: "Rennes Saint-Jacques", lat: 48.069, lon: -1.734,
-          real: { temperature: 13.4, humidity: 74, wind_speed: 4.4, pressure: 1018.1 },
-          predictions: {
-            temperature: { IDW: 12.9, Krigeage: 13.2, "Random Forest": 13.3, LightGBM: 13.4, MLP: 13.2 },
-            humidity: { IDW: 76, Krigeage: 75, "Random Forest": 74, LightGBM: 74, MLP: 75 },
-            wind_speed: { IDW: 4.7, Krigeage: 4.5, "Random Forest": 4.4, LightGBM: 4.4, MLP: 4.5 },
-            pressure: { IDW: 1018.0, Krigeage: 1018.1, "Random Forest": 1018.1, LightGBM: 1018.1, MLP: 1018.0 }
-          }
-        },
-        {
-          id: "ST07", name: "Saint-Malo", lat: 48.649, lon: -2.026,
-          real: { temperature: 12.3, humidity: 80, wind_speed: 6.4, pressure: 1017.9 },
-          predictions: {
-            temperature: { IDW: 12.0, Krigeage: 12.2, "Random Forest": 12.3, LightGBM: 12.3, MLP: 12.1 },
-            humidity: { IDW: 81, Krigeage: 80, "Random Forest": 80, LightGBM: 80, MLP: 80 },
-            wind_speed: { IDW: 6.1, Krigeage: 6.3, "Random Forest": 6.4, LightGBM: 6.4, MLP: 6.2 },
-            pressure: { IDW: 1017.8, Krigeage: 1017.9, "Random Forest": 1017.9, LightGBM: 1017.9, MLP: 1017.8 }
-          }
-        }
-      ]
-    };
-
-    let currentData = structuredClone(DEFAULT_DATA);
-    let predByModelChart = null;
-    let maeChart = null;
-    let map = null;
-    let markersLayer = null;
-
-    function initMap() {
-      map = L.map("map").setView([48.20, -3.15], 8);
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: "&copy; OpenStreetMap contributors",
-        maxZoom: 16
-      }).addTo(map);
-      markersLayer = L.layerGroup().addTo(map);
-    }
-
-    function isRealMissing(station, vKey) {
-      const val = station.real?.[vKey];
-      return val === null || val === undefined || val === "" || Number.isNaN(Number(val));
-    }
-
-    function getDisplayedValue(station, vKey, sourceMode) {
-      if (sourceMode === "real") {
-        if (isRealMissing(station, vKey)) return null;
-        return Number(station.real[vKey]);
-      }
-      const pVal = station.predictions?.[vKey]?.[sourceMode];
-      return pVal === null || pVal === undefined || Number.isNaN(Number(pVal)) ? null : Number(pVal);
-    }
-
-    function renderAll() {
-      const vKey = document.getElementById("varSelect").value;
-      const sourceMode = document.getElementById("sourceModeSelect").value;
-      const missingFilter = document.getElementById("missingFilterSelect").value;
-
-      const meta = currentData.metrics_by_var[vKey] || currentData.metrics_by_var.temperature;
-      const stations = currentData.stations.filter(st => {
-        const missing = isRealMissing(st, vKey);
-        if (missingFilter === "missing_only") return missing;
-        if (missingFilter === "available_only") return !missing;
-        return true;
-      });
-
-      const missingCount = currentData.stations.filter(st => isRealMissing(st, vKey)).length;
-      const presentCount = currentData.stations.length - missingCount;
-
-      document.getElementById("kpiGrid").innerHTML = `
-        <div class="kpi">
-          <div class="label">Données réelles présentes</div>
-          <div class="value ok">${presentCount}</div>
-          <div class="sub">Sur ${currentData.stations.length} stations</div>
-        </div>
-        <div class="kpi">
-          <div class="label">Données manquantes</div>
-          <div class="value danger">${missingCount}</div>
-          <div class="sub">Marquées en rouge sur la carte</div>
-        </div>
-        <div class="kpi">
-          <div class="label">Mode carte actif</div>
-          <div class="value">${sourceMode === "real" ? "Réel" : sourceMode}</div>
-          <div class="sub">Variable : ${vKey} (${meta.unit})</div>
-        </div>
-        <div class="kpi">
-          <div class="label">Gain MAE vs IDW</div>
-          <div class="value ok">+${Number(meta.gain_vs_idw).toFixed(1)} %</div>
-          <div class="sub">R² meilleur modèle : ${Number(meta.r2_best).toFixed(2)}</div>
-        </div>
-      `;
-
-      renderMap(stations, meta, vKey, sourceMode);
-      renderPredByModelChart(stations, meta, vKey);
-      renderMaeChart(meta);
-      renderTable(stations, meta, vKey);
-    }
-
-    function renderMap(stations, meta, vKey, sourceMode) {
-      markersLayer.clearLayers();
-      stations.forEach(st => {
-        const missing = isRealMissing(st, vKey);
-        const val = getDisplayedValue(st, vKey, sourceMode);
-
-        const circle = L.circleMarker([st.lat, st.lon], {
-          radius: missing ? 11 : 9,
-          fillColor: missing ? "#ef4444" : (sourceMode === "real" ? "#38bdf8" : "#22c55e"),
-          color: missing ? "#fecaca" : "#0f172a",
-          weight: missing ? 3 : 2,
-          opacity: 1,
-          fillOpacity: 0.9
-        });
-
-        const predsHtml = MODELS.map(m => {
-          const pv = st.predictions?.[vKey]?.[m];
-          return `<li><b>${m}</b> : ${pv !== undefined && pv !== null ? Number(pv).toFixed(2) + " " + meta.unit : "—"}</li>`;
-        }).join("");
-
-        circle.bindPopup(`
-          <div style="color:#0f172a;font-size:12.5px;line-height:1.45;">
-            <strong>${st.name}</strong> (${st.id || ""})<br/>
-            État réel : <b>${missing ? "MANQUANT" : "Présent (" + Number(st.real[vKey]).toFixed(2) + " " + meta.unit + ")"}</b><br/>
-            Affiché (${sourceMode}) : <b>${val !== null ? val.toFixed(2) + " " + meta.unit : "Donnée manquante"}</b>
-            <ul style="margin:6px 0 0 16px;padding:0;">${predsHtml}</ul>
-          </div>
-        `);
-        circle.addTo(markersLayer);
-      });
-    }
-
-    function renderPredByModelChart(stations, meta, vKey) {
-      if (predByModelChart) predByModelChart.destroy();
-      const labels = stations.map(s => s.name);
-      const realSeries = stations.map(s => (isRealMissing(s, vKey) ? null : Number(s.real[vKey])));
-
-      const palette = {
-        IDW: "#94a3b8",
-        Krigeage: "#38bdf8",
-        "Random Forest": "#22c55e",
-        LightGBM: "#f59e0b",
-        MLP: "#a855f7"
-      };
-
-      const datasets = [
-        {
-          label: `Réel (${meta.unit})`,
-          data: realSeries,
-          backgroundColor: "#f8fafc",
-          borderColor: "#f8fafc",
-          borderWidth: 1
-        },
-        ...MODELS.map(m => ({
-          label: `${m} (${meta.unit})`,
-          data: stations.map(s => {
-            const pv = s.predictions?.[vKey]?.[m];
-            return pv !== undefined && pv !== null ? Number(pv) : null;
-          }),
-          backgroundColor: palette[m] || "#38bdf8"
-        }))
-      ];
-
-      predByModelChart = new Chart(document.getElementById("predByModelChart").getContext("2d"), {
-        type: "bar",
-        data: { labels, datasets },
-        options: {
-          responsive: true,
-          scales: {
-            x: { ticks: { color: "#cbd5e1" }, grid: { display: false } },
-            y: { ticks: { color: "#cbd5e1" }, grid: { color: "#334155" } }
-          },
-          plugins: {
-            legend: { labels: { color: "#cbd5e1", boxWidth: 12 } }
-          }
-        }
-      });
-    }
-
-    function renderMaeChart(meta) {
-      if (maeChart) maeChart.destroy();
-      maeChart = new Chart(document.getElementById("maeChart").getContext("2d"), {
-        type: "bar",
-        data: {
-          labels: MODELS,
-          datasets: [{
-            label: `MAE (${meta.unit})`,
-            data: meta.mae,
-            backgroundColor: ["#94a3b8", "#38bdf8", "#22c55e", "#f59e0b", "#a855f7"],
-            borderRadius: 6
-          }]
-        },
-        options: {
-          responsive: true,
-          plugins: { legend: { display: false } },
-          scales: {
-            x: { ticks: { color: "#cbd5e1" }, grid: { display: false } },
-            y: { ticks: { color: "#cbd5e1" }, grid: { color: "#334155" } }
-          }
-        }
-      });
-    }
-
-    function renderTable(stations, meta, vKey) {
-      const tbody = document.getElementById("detailTableBody");
-      if (!stations.length) {
-        tbody.innerHTML = `<tr><td colspan="8" style="color:#94a3b8;">Aucune station pour ce filtre.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = stations.map(st => {
-        const missing = isRealMissing(st, vKey);
-        const realText = missing ? "—" : Number(st.real[vKey]).toFixed(2);
-        const stateBadge = missing
-          ? `<span class="tag-missing">Manquant</span>`
-          : `<span class="tag-ok">Présent</span>`;
-
-        const cols = MODELS.map(m => {
-          const pv = st.predictions?.[vKey]?.[m];
-          return `<td>${pv !== undefined && pv !== null ? Number(pv).toFixed(2) : "—"}</td>`;
-        }).join("");
-
-        return `
-          <tr>
-            <td><strong>${st.name}</strong></td>
-            <td>${stateBadge}</td>
-            <td><strong>${realText}</strong></td>
-            ${cols}
-          </tr>
-        `;
-      }).join("");
-    }
-
-    // Import JSON / CSV
-    document.getElementById("fileInput").addEventListener("change", async e => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const text = await file.text();
-
-      if (file.name.toLowerCase().endsWith(".json")) {
-        try {
-          const parsed = JSON.parse(text);
-          if (parsed.metrics_by_var) {
-            currentData.metrics_by_var = { ...currentData.metrics_by_var, ...parsed.metrics_by_var };
-          }
-          if (Array.isArray(parsed.stations) && parsed.stations.length) {
-            currentData.stations = parsed.stations;
-          }
-          document.getElementById("sourceBadge").textContent = "Données personnalisées (JSON)";
-          document.getElementById("sourceBadge").className = "badge custom";
-          document.getElementById("statusMsg").textContent = `Importé : ${file.name}`;
-          renderAll();
-        } catch {
-          document.getElementById("statusMsg").textContent = "Erreur : JSON invalide.";
-        }
-      } else if (file.name.toLowerCase().endsWith(".csv")) {
-        const lines = text.trim().split(/\r?\n/).filter(Boolean);
-        const sep = lines[0].includes(";") ? ";" : ",";
-        const headers = lines[0].split(sep).map(h => h.trim().replace(/^"|"$/g, ""));
-        const rows = lines.slice(1).map(l => {
-          const c = l.split(sep).map(x => x.trim().replace(/^"|"$/g, ""));
-          const obj = {};
-          headers.forEach((h, i) => { obj[h] = c[i]; });
-          return obj;
-        });
-
-        const stations = rows
-          .filter(r => Number.isFinite(Number(r.lat)) && Number.isFinite(Number(r.lon)))
-          .map((r, idx) => {
-            const realNum = r.real !== "" && r.real !== undefined && !Number.isNaN(Number(r.real)) ? Number(r.real) : null;
-            const pIdw = Number.isFinite(Number(r.IDW ?? r.idw)) ? Number(r.IDW ?? r.idw) : realNum;
-            const pKrig = Number.isFinite(Number(r.Krigeage ?? r.krigeage)) ? Number(r.Krigeage ?? r.krigeage) : realNum;
-            const pRf = Number.isFinite(Number(r["Random Forest"] ?? r.rf)) ? Number(r["Random Forest"] ?? r.rf) : realNum;
-            const pLgb = Number.isFinite(Number(r.LightGBM ?? r.lgb)) ? Number(r.LightGBM ?? r.lgb) : realNum;
-            const pMlp = Number.isFinite(Number(r.MLP ?? r.mlp)) ? Number(r.MLP ?? r.mlp) : realNum;
-
-            return {
-              id: r.station_id || r.id || `ST${idx + 1}`,
-              name: r.name || `Station ${idx + 1}`,
-              lat: Number(r.lat),
-              lon: Number(r.lon),
-              real: { temperature: realNum, humidity: realNum, wind_speed: realNum, pressure: realNum },
-              predictions: {
-                temperature: { IDW: pIdw, Krigeage: pKrig, "Random Forest": pRf, LightGBM: pLgb, MLP: pMlp },
-                humidity: { IDW: pIdw, Krigeage: pKrig, "Random Forest": pRf, LightGBM: pLgb, MLP: pMlp },
-                wind_speed: { IDW: pIdw, Krigeage: pKrig, "Random Forest": pRf, LightGBM: pLgb, MLP: pMlp },
-                pressure: { IDW: pIdw, Krigeage: pKrig, "Random Forest": pRf, LightGBM: pLgb, MLP: pMlp }
-              }
-            };
-          });
-
-        if (stations.length) {
-          currentData.stations = stations;
-          document.getElementById("sourceBadge").textContent = "Données personnalisées (CSV)";
-          document.getElementById("sourceBadge").className = "badge custom";
-          document.getElementById("statusMsg").textContent = `${stations.length} stations chargées depuis ${file.name}`;
-          renderAll();
-        }
-      }
-      e.target.value = "";
-    });
-
-    document.getElementById("downloadTemplateBtn").addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify(DEFAULT_DATA, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "weathergrid_predictions_template.json";
-      a.click();
-      URL.revokeObjectURL(url);
-    });
-
-    document.getElementById("exportCurrentBtn").addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify(currentData, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "weathergrid_predictions_export.json";
-      a.click();
-      URL.revokeObjectURL(url);
-    });
-
-    document.getElementById("resetBtn").addEventListener("click", () => {
-      currentData = structuredClone(DEFAULT_DATA);
-      document.getElementById("varSelect").value = "temperature";
-      document.getElementById("sourceModeSelect").value = "real";
-      document.getElementById("missingFilterSelect").value = "all";
-      document.getElementById("sourceBadge").textContent = "Jeu intégré (démo)";
-      document.getElementById("sourceBadge").className = "badge";
-      document.getElementById("statusMsg").textContent = "Réinitialisé.";
-      renderAll();
-    });
-
-    ["varSelect", "sourceModeSelect", "missingFilterSelect"].forEach(id => {
-      document.getElementById(id).addEventListener("change", renderAll);
-    });
-
-    initMap();
-    renderAll();
-  </script>
+<section class="carte"><h2>Tous les scores</h2><div class="defile"><table id="scores"></table></div></section>
+<footer>Données : réanalyses Open-Meteo (ERA5, ERA5-Land) extraites aux coordonnées des stations, donc plus lisses que des mesures de terrain. Page générée depuis <code>results/tables/</code> par <code>src/export_static_report.py</code>.</footer>
+</main>
+<div id="bulle" role="status"></div>
+<script type="application/json" id="donnees">{"modeles": ["IDW", "Krigeage", "RandomForest", "LightGBM", "MLP"], "variables": {"temperature": {"nom": "Température", "unite": "°C"}, "humidity": {"nom": "Humidité relative", "unite": "%"}, "wind_speed": {"nom": "Vent", "unite": "m/s"}, "pressure": {"nom": "Pression", "unite": "hPa"}}, "metriques": {"temperature": {"IDW": {"MAE": 0.6391, "RMSE": 0.9737, "R2": 0.9594}, "Krigeage": {"MAE": 0.5064, "RMSE": 0.7649, "R2": 0.9749}, "RandomForest": {"MAE": 0.4982, "RMSE": 0.7488, "R2": 0.976}, "LightGBM": {"MAE": 0.506, "RMSE": 0.7798, "R2": 0.974}, "MLP": {"MAE": 0.5759, "RMSE": 0.8336, "R2": 0.9702}}, "humidity": {"IDW": {"MAE": 2.8763, "RMSE": 4.2284, "R2": 0.8767}, "Krigeage": {"MAE": 2.4557, "RMSE": 3.5952, "R2": 0.9109}, "RandomForest": {"MAE": 2.4644, "RMSE": 3.6599, "R2": 0.9076}, "LightGBM": {"MAE": 2.4959, "RMSE": 3.7013, "R2": 0.9055}, "MLP": {"MAE": 2.7158, "RMSE": 3.9417, "R2": 0.8929}}, "wind_speed": {"IDW": {"MAE": 0.688, "RMSE": 1.1559, "R2": 0.7859}, "Krigeage": {"MAE": 0.5795, "RMSE": 0.9222, "R2": 0.8638}, "RandomForest": {"MAE": 0.6227, "RMSE": 0.972, "R2": 0.8486}, "LightGBM": {"MAE": 0.6115, "RMSE": 0.9674, "R2": 0.8501}, "MLP": {"MAE": 0.6883, "RMSE": 1.0338, "R2": 0.8288}}, "pressure": {"IDW": {"MAE": 4.8101, "RMSE": 6.146, "R2": 0.7682}, "Krigeage": {"MAE": 5.5538, "RMSE": 7.1699, "R2": 0.6845}, "RandomForest": {"MAE": 1.3949, "RMSE": 2.333, "R2": 0.9666}, "LightGBM": {"MAE": 1.466, "RMSE": 2.5614, "R2": 0.9597}, "MLP": {"MAE": 1.1373, "RMSE": 1.5696, "R2": 0.9849}}}, "stations": [{"nom": "Brest-Guipavas", "lat": 48.444, "lon": -4.412, "altitude": 93, "valeurs": {"temperature": 12.1, "humidity": 84.1, "wind_speed": 4.2, "pressure": 1004.7}}, {"nom": "Rennes-Saint-Jacques", "lat": 48.069, "lon": -1.734, "altitude": 36, "valeurs": {"temperature": 12.3, "humidity": 81.8, "wind_speed": 3.5, "pressure": 1012.0}}, {"nom": "Lorient-Lann-Bihoué", "lat": 47.76, "lon": -3.44, "altitude": 44, "valeurs": {"temperature": 12.8, "humidity": 81.6, "wind_speed": 4.3, "pressure": 1011.1}}, {"nom": "Quimper-Pluguffan", "lat": 47.975, "lon": -4.168, "altitude": 88, "valeurs": {"temperature": 12.3, "humidity": 83.6, "wind_speed": 3.8, "pressure": 1005.6}}, {"nom": "Dinard-Pleurtuit", "lat": 48.585, "lon": -2.077, "altitude": 62, "valeurs": {"temperature": 12.5, "humidity": 80.8, "wind_speed": 4.5, "pressure": 1008.5}}, {"nom": "Saint-Brieuc-Trémuson", "lat": 48.536, "lon": -2.854, "altitude": 134, "valeurs": {"temperature": 12.0, "humidity": 82.1, "wind_speed": 4.1, "pressure": 999.8}}, {"nom": "Vannes-Séné", "lat": 47.604, "lon": -2.714, "altitude": 4, "valeurs": {"temperature": 12.6, "humidity": 82.8, "wind_speed": 3.8, "pressure": 1016.0}}, {"nom": "Ploumanac'h", "lat": 48.826, "lon": -3.473, "altitude": 39, "valeurs": {"temperature": 12.8, "humidity": 82.3, "wind_speed": 5.9, "pressure": 1011.0}}, {"nom": "Belle-Île-Le Talut", "lat": 47.294, "lon": -3.218, "altitude": 36, "valeurs": {"temperature": 13.5, "humidity": 81.3, "wind_speed": 7.1, "pressure": 1012.3}}, {"nom": "Ouessant-Stiff", "lat": 48.474, "lon": -5.058, "altitude": 55, "valeurs": {"temperature": 12.6, "humidity": 82.9, "wind_speed": 7.5, "pressure": 1009.2}}, {"nom": "Pointe du Raz", "lat": 48.04, "lon": -4.735, "altitude": 0, "valeurs": {"temperature": 13.2, "humidity": 82.6, "wind_speed": 7.1, "pressure": 1016.1}}, {"nom": "Landivisiau", "lat": 48.53, "lon": -4.152, "altitude": 104, "valeurs": {"temperature": 12.0, "humidity": 84.0, "wind_speed": 4.2, "pressure": 1003.4}}, {"nom": "Morlaix-Ploujean", "lat": 48.603, "lon": -3.82, "altitude": 75, "valeurs": {"temperature": 12.2, "humidity": 82.8, "wind_speed": 4.2, "pressure": 1006.8}}, {"nom": "Lannion-Servel", "lat": 48.758, "lon": -3.475, "altitude": 82, "valeurs": {"temperature": 12.5, "humidity": 81.4, "wind_speed": 4.7, "pressure": 1005.9}}, {"nom": "Pontivy", "lat": 48.065, "lon": -2.925, "altitude": 91, "valeurs": {"temperature": 11.9, "humidity": 83.0, "wind_speed": 3.9, "pressure": 1005.3}}, {"nom": "Loudéac", "lat": 48.18, "lon": -2.75, "altitude": 157, "valeurs": {"temperature": 11.5, "humidity": 84.1, "wind_speed": 4.0, "pressure": 997.4}}, {"nom": "Rostrenen", "lat": 48.235, "lon": -3.315, "altitude": 224, "valeurs": {"temperature": 11.3, "humidity": 84.8, "wind_speed": 4.0, "pressure": 989.3}}, {"nom": "Carhaix", "lat": 48.276, "lon": -3.574, "altitude": 144, "valeurs": {"temperature": 11.8, "humidity": 83.8, "wind_speed": 3.5, "pressure": 998.8}}, {"nom": "Fougères", "lat": 48.353, "lon": -1.2, "altitude": 119, "valeurs": {"temperature": 11.7, "humidity": 82.9, "wind_speed": 3.5, "pressure": 1001.9}}, {"nom": "Vitré", "lat": 48.124, "lon": -1.209, "altitude": 103, "valeurs": {"temperature": 11.8, "humidity": 83.1, "wind_speed": 3.6, "pressure": 1004.0}}, {"nom": "Redon", "lat": 47.651, "lon": -2.085, "altitude": 9, "valeurs": {"temperature": 12.5, "humidity": 82.6, "wind_speed": 3.6, "pressure": 1015.4}}, {"nom": "Ploërmel", "lat": 47.932, "lon": -2.398, "altitude": 78, "valeurs": {"temperature": 12.2, "humidity": 82.3, "wind_speed": 3.7, "pressure": 1007.0}}, {"nom": "Châteaulin", "lat": 48.196, "lon": -4.09, "altitude": 11, "valeurs": {"temperature": 12.0, "humidity": 84.3, "wind_speed": 3.8, "pressure": 1014.9}}, {"nom": "Saint-Malo", "lat": 48.638, "lon": -2.005, "altitude": 8, "valeurs": {"temperature": 12.5, "humidity": 81.1, "wind_speed": 4.4, "pressure": 1015.0}}, {"nom": "Cesson-Sévigné", "lat": 48.121, "lon": -1.603, "altitude": 43, "valeurs": {"temperature": 12.2, "humidity": 82.1, "wind_speed": 3.4, "pressure": 1011.1}}, {"nom": "Guingamp", "lat": 48.562, "lon": -3.15, "altitude": 77, "valeurs": {"temperature": 11.6, "humidity": 83.2, "wind_speed": 4.3, "pressure": 1006.6}}, {"nom": "Dinan", "lat": 48.455, "lon": -2.047, "altitude": 84, "valeurs": {"temperature": 12.1, "humidity": 82.4, "wind_speed": 3.9, "pressure": 1005.9}}, {"nom": "Quimperlé", "lat": 47.872, "lon": -3.549, "altitude": 39, "valeurs": {"temperature": 12.6, "humidity": 82.2, "wind_speed": 3.8, "pressure": 1011.6}}, {"nom": "Concarneau", "lat": 47.875, "lon": -3.918, "altitude": 15, "valeurs": {"temperature": 12.4, "humidity": 82.9, "wind_speed": 4.0, "pressure": 1014.5}}, {"nom": "Île de Bréhat", "lat": 48.855, "lon": -3.003, "altitude": 23, "valeurs": {"temperature": 12.7, "humidity": 80.3, "wind_speed": 5.1, "pressure": 1013.0}}, {"nom": "Crozon-Lanvéoc", "lat": 48.283, "lon": -4.442, "altitude": 82, "valeurs": {"temperature": 13.2, "humidity": 80.2, "wind_speed": 5.5, "pressure": 1006.2}}, {"nom": "Josselin", "lat": 47.954, "lon": -2.547, "altitude": 63, "valeurs": {"temperature": 12.2, "humidity": 82.4, "wind_speed": 3.8, "pressure": 1008.7}}, {"nom": "Auray", "lat": 47.667, "lon": -2.983, "altitude": 29, "valeurs": {"temperature": 12.5, "humidity": 82.4, "wind_speed": 4.0, "pressure": 1012.9}}, {"nom": "Saint-Pol-de-Léon", "lat": 48.684, "lon": -3.986, "altitude": 39, "valeurs": {"temperature": 12.7, "humidity": 81.3, "wind_speed": 4.9, "pressure": 1011.1}}, {"nom": "Monts d'Arrée (Brennilis)", "lat": 48.357, "lon": -3.851, "altitude": 256, "valeurs": {"temperature": 11.3, "humidity": 85.6, "wind_speed": 3.9, "pressure": 985.5}}, {"nom": "Mûr-de-Bretagne", "lat": 48.2, "lon": -3.0, "altitude": 162, "valeurs": {"temperature": 11.6, "humidity": 83.8, "wind_speed": 3.8, "pressure": 996.7}}, {"nom": "Bain-de-Bretagne", "lat": 47.844, "lon": -1.682, "altitude": 104, "valeurs": {"temperature": 12.2, "humidity": 82.7, "wind_speed": 3.7, "pressure": 1003.9}}, {"nom": "Saint-Nazaire-Montoir", "lat": 47.312, "lon": -2.149, "altitude": 2, "valeurs": {"temperature": 13.0, "humidity": 82.1, "wind_speed": 4.1, "pressure": 1016.5}}, {"nom": "Gourin (Montagnes Noires)", "lat": 48.14, "lon": -3.605, "altitude": 146, "valeurs": {"temperature": 11.6, "humidity": 84.3, "wind_speed": 3.8, "pressure": 998.7}}], "cote": [[48.64, -1.51], [48.68, -1.85], [48.65, -2.02], [48.64, -2.1], [48.69, -2.32], [48.6, -2.55], [48.53, -2.7], [48.65, -2.83], [48.78, -3.05], [48.84, -3.13], [48.83, -3.48], [48.73, -3.56], [48.68, -3.7], [48.65, -3.85], [48.72, -3.98], [48.67, -4.33], [48.6, -4.57], [48.53, -4.77], [48.33, -4.77], [48.36, -4.62], [48.38, -4.49], [48.3, -4.4], [48.3, -4.55], [48.28, -4.62], [48.22, -4.55], [48.2, -4.45], [48.1, -4.33], [48.08, -4.5], [48.04, -4.74], [48.02, -4.54], [47.95, -4.42], [47.8, -4.37], [47.83, -4.17], [47.87, -4.11], [47.87, -3.92], [47.8, -3.75], [47.77, -3.55], [47.73, -3.37], [47.66, -3.2], [47.58, -3.13], [47.48, -3.12], [47.58, -3.02], [47.55, -2.92], [47.62, -2.78], [47.52, -2.58], [47.43, -2.48], [47.29, -2.51], [47.28, -2.39], [47.27, -2.21]], "scenarios": [{"nom": "Validation spatiale 5 plis (T)", "modele": "RandomForest", "mae": 0.4982, "idw": 0.6391, "gain": 22.0}, {"nom": "Blocs géographiques (T)", "modele": "LightGBM", "mae": 0.7471, "idw": 0.9043, "gain": 17.4}, {"nom": "Leave-One-Station-Out (T)", "modele": "Krigeage", "mae": 0.5101, "idw": 0.6605, "gain": 22.8}, {"nom": "Masquage ciblé Finistère — extrapolation (T)", "modele": "RandomForest", "mae": 0.801, "idw": 1.1508, "gain": 30.4}, {"nom": "Masquage 40 % des stations (T)", "modele": "LightGBM", "mae": 0.612, "idw": 0.8002, "gain": 23.5}, {"nom": "Épisodes perturbés (T)", "modele": "RandomForest", "mae": 0.4474, "idw": 0.589, "gain": 24.0}, {"nom": "Humidité relative", "modele": "Krigeage", "mae": 2.4557, "idw": 2.8763, "gain": 14.6}, {"nom": "Vitesse du vent", "modele": "Krigeage", "mae": 0.5795, "idw": 0.688, "gain": 15.8}, {"nom": "Pression station", "modele": "MLP", "mae": 1.1373, "idw": 4.8101, "gain": 76.4}], "robustesse": [{"nom": "référence (propre)", "mae": [0.709, 0.539, 0.515, 0.459, 0.615]}, {"nom": "bruit σ=0.5 °C", "mae": [0.73, 0.611, 0.572, 0.527, 0.67]}, {"nom": "bruit σ=1.0 °C", "mae": [0.791, 0.738, 0.699, 0.671, 0.812]}, {"nom": "bruit σ=2.0 °C", "mae": [0.977, 0.963, 1.019, 1.07, 1.219]}, {"nom": "capteurs voisins défaillants", "mae": [0.982, 0.93, 0.915, 0.934, 1.143]}, {"nom": "défaillants + buddy check", "mae": [0.721, 0.556, 0.525, 0.475, 0.632]}]}</script>
+<script>
+const D=JSON.parse(document.getElementById('donnees').textContent),$=i=>document.getElementById(i);
+const NOM={RandomForest:'Random Forest'},nm=m=>NOM[m]||m;
+const f=(x,d=2)=>x.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const T=D.metriques.temperature,best=v=>D.modeles.reduce((a,b)=>D.metriques[v][b].MAE<D.metriques[v][a].MAE?b:a);
+const bt=best('temperature');
+$('chiffres').innerHTML=[[f(T[bt].MAE)+' °C',`erreur moyenne en température (${nm(bt)})`],['−'+f(100*(1-T[bt].MAE/T.IDW.MAE),0)+' %',"d'erreur par rapport à l'IDW"],[f(T[bt].R2,3),'R² en température'],[D.stations.length,'stations, quatre variables']].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
+const bulle=$('bulle');
+function infos(el){el.querySelectorAll('[data-t]').forEach(n=>{const s=(x,y)=>{bulle.textContent=n.dataset.t;bulle.style.opacity=1;const w=bulle.offsetWidth;bulle.style.left=Math.max(8,Math.min(x+12,innerWidth-w-8))+'px';bulle.style.top=Math.max(8,y-bulle.offsetHeight-10)+'px'};
+n.addEventListener('pointermove',e=>s(e.clientX,e.clientY));n.addEventListener('focus',()=>{const r=n.getBoundingClientRect();s(r.right,r.top)});
+for(const k of['pointerleave','blur'])n.addEventListener(k,()=>bulle.style.opacity=0)})}
+const teinte=t=>{const s=getComputedStyle(document.documentElement),a=s.getPropertyValue('--c0').split(',').map(Number),b=s.getPropertyValue('--c1').split(',').map(Number);return a.map((x,i)=>Math.round(x+(b[i]-x)*t))};
+let actif='temperature';
+function dessine(){
+ const v=actif,V=D.variables[v],M=D.metriques[v],b=best(v),mx=Math.max(...D.modeles.map(m=>M[m].MAE));
+ $('choix').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===v));
+ $('tBarres').textContent=`${V.nom} : ${nm(b)} fait le moins d'erreurs`;
+ $('barres').innerHTML=`<svg viewBox="0 0 480 ${D.modeles.length*44}" role="img" aria-label="Erreur par modèle">`+D.modeles.map((m,i)=>{const w=Math.max(4,M[m].MAE/mx*280),y=i*44;return `<g tabindex="0" data-t="${nm(m)} : MAE ${f(M[m].MAE,3)} ${V.unite}, RMSE ${f(M[m].RMSE,3)}, R² ${f(M[m].R2,3)}"><rect x="0" y="${y}" width="480" height="42" fill="transparent"/><text x="0" y="${y+26}">${nm(m)}</text><path d="M118 ${y+10}h${w-4}a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-${w-4}z" fill="var(${m===b?'--bleu':'--gris'})"/><text x="${126+w}" y="${y+26}" font-weight="${m===b?700:400}">${f(M[m].MAE)} ${V.unite}</text></g>`}).join('')+'</svg>';
+ const g=100*(1-M[b].MAE/M.IDW.MAE);
+ $('lecture').textContent=b==='Krigeage'?`Ici, la géostatistique bat l'apprentissage automatique : ${f(g,0)} % d'erreur en moins que l'IDW.`:v==='pressure'?`La pression dépend surtout de l'altitude, que les modèles appris exploitent : ${f(g,0)} % d'erreur en moins que l'IDW.`:`${f(g,0)} % d'erreur en moins que l'IDW. Le krigeage suit de très près, à ${f(M.Krigeage.MAE)} ${V.unite}.`;
+ const xs=D.stations.map(s=>s.valeurs[v]),lo=Math.min(...xs),hi=Math.max(...xs);
+ const X=l=>(l+5.2)/4.2*480,Y=l=>(48.95-l)/1.75*298;
+ $('tCarte').textContent=`${V.nom} ${v==='wind_speed'?'moyen':'moyenne'} en 2024`;
+ $('plan').innerHTML=`<svg viewBox="0 0 480 300" role="img" aria-label="Carte des stations"><polyline points="${D.cote.map(c=>X(c[1]).toFixed(1)+','+Y(c[0]).toFixed(1)).join(' ')}" fill="none" stroke="var(--axe)" stroke-width="1.5"/>`+D.stations.map(s=>`<g tabindex="0" data-t="${s.nom} : ${f(s.valeurs[v],1)} ${V.unite}, altitude ${s.altitude} m"><circle cx="${X(s.lon)}" cy="${Y(s.lat)}" r="14" fill="transparent"/><circle cx="${X(s.lon)}" cy="${Y(s.lat)}" r="7" fill="rgb(${teinte((s.valeurs[v]-lo)/(hi-lo))})" stroke="var(--encre2)"/></g>`).join('')+'</svg>';
+ $('echelle').innerHTML=`<span>${f(lo,1)} ${V.unite}</span><span style="flex:0 0 140px;height:10px;align-self:center;border-radius:5px;background:linear-gradient(90deg,rgb(${teinte(0)}),rgb(${teinte(1)}))"></span><span>${f(hi,1)} ${V.unite}</span>`;
+ infos($('barres'));infos($('plan'));
+}
+$('choix').innerHTML=Object.entries(D.variables).map(([k,v])=>`<button type="button" data-v="${k}">${v.nom}</button>`).join('');
+$('choix').addEventListener('click',e=>{if(e.target.dataset.v){actif=e.target.dataset.v;dessine()}});
+function fixe(){
+ const S=D.scenarios,etroit=innerWidth<760,L=etroit?0:330,W=etroit?440:1000,H=etroit?62:40,P=etroit?150:190,x=p=>L+p/100*(W-L-P);
+ $('scenarios').innerHTML=`<svg viewBox="0 0 ${W} ${S.length*H}" role="img" aria-label="Gain par situation">`+S.map((s,i)=>{const y=i*H+(etroit?44:20),r=100*s.mae/s.idw;return `<g tabindex="0" data-t="${s.nom} : ${nm(s.modele)} ${f(s.mae)}, IDW ${f(s.idw)}"><rect x="0" y="${i*H}" width="${W}" height="${H}" fill="transparent"/><text x="0" y="${etroit?y-20:y+5}">${s.nom.replace(' (T)',', température')}</text><line x1="${x(r)}" x2="${x(100)}" y1="${y}" y2="${y}" stroke="var(--axe)" stroke-width="2"/><circle cx="${x(100)}" cy="${y}" r="6" fill="var(--gris)"/><circle cx="${x(r)}" cy="${y}" r="7" fill="var(--bleu)"/><text x="${x(100)+16}" y="${y+5}">${nm(s.modele)}, −${f(s.gain,0)} %</text></g>`}).join('')+'</svg>';
+ infos($('scenarios'));
+ const all=D.robustesse.flatMap(r=>r.mae),lo=Math.min(...all),hi=Math.max(...all);
+ $('robustesse').innerHTML=`<tr><th scope="col">Situation</th>${D.modeles.map(m=>`<th scope="col">${nm(m)}</th>`).join('')}</tr>`+D.robustesse.map(r=>`<tr><td>${r.nom[0].toUpperCase()+r.nom.slice(1).replace('buddy check','contrôle spatial')}</td>${r.mae.map(v=>{const c=teinte((v-lo)/(hi-lo)),l=(.299*c[0]+.587*c[1]+.114*c[2]);return `<td style="background:rgb(${c});color:${l>135?'#0b0b0b':'#fff'}">${f(v)}</td>`}).join('')}</tr>`).join('');
+}
+$('scores').innerHTML='<tr><th scope="col">Variable</th><th scope="col">Modèle</th><th scope="col">MAE</th><th scope="col">RMSE</th><th scope="col">R²</th></tr>'+Object.entries(D.metriques).flatMap(([v,M])=>D.modeles.map(m=>`<tr><td>${D.variables[v].nom} (${D.variables[v].unite})</td><td>${nm(m)}</td><td>${f(M[m].MAE,3)}</td><td>${f(M[m].RMSE,3)}</td><td>${f(M[m].R2,3)}</td></tr>`)).join('');
+dessine();fixe();addEventListener('resize',fixe);matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{dessine();fixe()});
+</script>
 </body>
 </html>

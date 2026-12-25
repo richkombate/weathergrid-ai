@@ -15,7 +15,7 @@
 
 *Reconstituer la météo là où il n'y a pas de capteur — et prouver rigoureusement quand l'IA fait mieux que la géostatistique.*
 
-[Démo de l'interface](https://richkombate.github.io/weathergrid-ai/) (valeurs illustratives ; les résultats mesurés sont [plus bas](#-résultats))
+[**▶ Voir le tableau de bord en ligne**](https://richkombate.github.io/weathergrid-ai/)
 
 </div>
 
@@ -194,7 +194,7 @@ Erreur absolue moyenne (MAE) en validation spatiale, sur des stations jamais vue
 - **Zone sans capteur** (Finistère masqué) : le Random Forest garde une MAE de 0,80 °C contre 1,15 °C pour l'IDW, mais le MLP monte à 1,62 °C.
 - **Capteurs défaillants** : le contrôle de cohérence spatiale ramène l'erreur presque au niveau des données propres.
 
-Tous les tableaux sont dans `results/tables/`, dont le verdict par scénario (`05_verdict_scenarios.csv`).
+Le [tableau de bord en ligne](https://richkombate.github.io/weathergrid-ai/) est généré depuis ces tableaux par `python -m src.export_static_report`. Tous sont dans `results/tables/`, dont le verdict par scénario (`05_verdict_scenarios.csv`).
 
 ## 🌐 Sources de données
 

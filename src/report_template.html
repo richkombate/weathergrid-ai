@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WeatherGrid AI : la météo entre les capteurs</title>
+<meta name="description" content="Cinq méthodes d'interpolation météo comparées sur 39 stations bretonnes, année 2024.">
+<style>
+:root{--plan:#f9f9f9;--carte:#fff;--encre:#191919;--encre2:#666;--grille:#e7e7e7;--axe:#c2c2c2;--bleu:#257de0;--gris:#a3a3a3;--c0:204,227,253;--c1:15,74,150;--lien:#1757ac}
+@media (prefers-color-scheme:dark){:root{--plan:#0b0b0b;--carte:#191919;--encre:#efefef;--encre2:#9c9c9c;--grille:#303030;--axe:#474747;--bleu:#338ced;--gris:#7a7a7a;--c0:23,50,90;--c1:132,185,243;--lien:#84b9f3}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--plan);color:var(--encre);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.page{max-width:1120px;margin:0 auto;padding:40px 20px 56px}
+h1{font-size:clamp(1.8rem,4vw,2.6rem);line-height:1.15;margin:0 0 12px;max-width:22ch}
+h2{font-size:1.25rem;margin:0 0 4px}
+p{margin:0 0 12px;max-width:70ch}
+.sous{color:var(--encre2);font-size:.92rem}
+a{color:var(--lien)}
+.chiffres{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:28px 0 36px}
+.chiffres b{display:block;font-size:1.9rem;line-height:1.2}
+.chiffres span{color:var(--encre2);font-size:.9rem}
+.carte{background:var(--carte);border:1px solid var(--grille);border-radius:12px;padding:22px;margin-bottom:20px;min-width:0}
+.deux{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.choix{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.choix button{font:inherit;color:var(--encre);background:var(--carte);border:1px solid var(--axe);border-radius:8px;padding:8px 14px;cursor:pointer}
+.choix button[aria-pressed=true]{background:var(--encre);color:var(--carte);border-color:var(--encre)}
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--bleu);outline-offset:2px}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{fill:var(--encre);font-size:14px;font-family:inherit}
+svg .t2{fill:var(--encre2);font-size:13px}
+.defile{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.93rem;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--grille);white-space:nowrap}
+th{color:var(--encre2);font-weight:600}
+th:first-child,td:first-child{text-align:left}
+img{width:100%;height:auto;border-radius:8px;background:#fff}
+.legende{display:flex;gap:18px;color:var(--encre2);font-size:.9rem;margin:8px 0}
+.legende i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px}
+#bulle{position:fixed;pointer-events:none;background:var(--encre);color:var(--carte);font-size:.85rem;padding:7px 10px;border-radius:7px;max-width:260px;opacity:0;z-index:9}
+footer{color:var(--encre2);font-size:.9rem;margin-top:28px}
+@media(max-width:760px){.chiffres{grid-template-columns:1fr 1fr}.deux{grid-template-columns:1fr;gap:0}.page{padding-top:26px}.carte{padding:16px}}
+</style>
+</head>
+<body>
+<main class="page">
+<h1>Estimer la météo là où il n'y a pas de capteur</h1>
+<p>Cinq méthodes sont comparées sur 39 sites de Bretagne, avec les données horaires de 2024. On cache des stations, on les fait deviner aux modèles, puis on mesure l'erreur.</p>
+<p class="sous">Projet de Gountande KOMBATE · <a href="https://github.com/richkombate/weathergrid-ai">Code, notebook et méthode</a></p>
+<div class="chiffres" id="chiffres"></div>
+
+<div class="choix" id="choix" role="group" aria-label="Variable météo"></div>
+<div class="deux">
+<section class="carte"><h2 id="tBarres"></h2><p class="sous">Erreur absolue moyenne sur des stations jamais vues à l'entraînement. Plus la barre est courte, mieux c'est.</p><div id="barres"></div><p id="lecture" style="margin-top:14px"></p></section>
+<section class="carte"><h2 id="tCarte"></h2><p class="sous">Une valeur par station. Survolez un point pour le détail.</p><div id="plan"></div><div class="legende" id="echelle"></div></section>
+</div>
+
+<section class="carte"><h2>Le meilleur modèle change selon la situation</h2><p class="sous">Erreur du meilleur modèle comparée à celle de l'IDW (IDW = 100).</p>
+<div class="legende"><span><i style="background:var(--bleu)"></i>Meilleur modèle</span><span><i style="background:var(--gris)"></i>IDW, méthode de référence</span></div><div id="scenarios"></div></section>
+
+<section class="carte"><h2>Un capteur en panne se corrige, un capteur bruité beaucoup moins</h2><p class="sous">Erreur sur la température (°C) selon la qualité des données reçues. Chaque case donne l'erreur ; la couleur va de la plus faible à la plus forte.</p><div class="defile"><table id="robustesse"></table></div></section>
+
+<section class="carte"><h2>Une même heure vue par chaque modèle</h2><p class="sous">Température du 30 juillet 2024 à 15 h UTC. La dernière carte montre l'incertitude du krigeage.</p><a href="figures/03_cartes_temperature.png"><img src="figures/03_cartes_temperature.png" alt="Cartes de température en Bretagne selon les cinq modèles, et incertitude du krigeage" loading="lazy"></a></section>
+
+<section class="carte"><h2>Les îles et les caps restent les plus difficiles</h2><p class="sous">Chaque station est cachée à son tour. Belle-Île (BEL), Ouessant (OUE) et la Pointe du Raz (RAZ) ont les plus fortes erreurs.</p><a href="figures/03_A1c_loso_par_station.png"><img src="figures/03_A1c_loso_par_station.png" alt="Erreur par station cachée pour l'IDW, le krigeage et LightGBM" loading="lazy"></a></section>
+
+<section class="carte"><h2>Tous les scores</h2><div class="defile"><table id="scores"></table></div></section>
+<footer>Données : réanalyses Open-Meteo (ERA5, ERA5-Land) extraites aux coordonnées des stations, donc plus lisses que des mesures de terrain. Page générée depuis <code>results/tables/</code> par <code>src/export_static_report.py</code>.</footer>
+</main>
+<div id="bulle" role="status"></div>
+<script type="application/json" id="donnees">__DATA__</script>
+<script>
+const D=JSON.parse(document.getElementById('donnees').textContent),$=i=>document.getElementById(i);
+const NOM={RandomForest:'Random Forest'},nm=m=>NOM[m]||m;
+const f=(x,d=2)=>x.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const T=D.metriques.temperature,best=v=>D.modeles.reduce((a,b)=>D.metriques[v][b].MAE<D.metriques[v][a].MAE?b:a);
+const bt=best('temperature');
+$('chiffres').innerHTML=[[f(T[bt].MAE)+' °C',`erreur moyenne en température (${nm(bt)})`],['−'+f(100*(1-T[bt].MAE/T.IDW.MAE),0)+' %',"d'erreur par rapport à l'IDW"],[f(T[bt].R2,3),'R² en température'],[D.stations.length,'stations, quatre variables']].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
+const bulle=$('bulle');
+function infos(el){el.querySelectorAll('[data-t]').forEach(n=>{const s=(x,y)=>{bulle.textContent=n.dataset.t;bulle.style.opacity=1;const w=bulle.offsetWidth;bulle.style.left=Math.max(8,Math.min(x+12,innerWidth-w-8))+'px';bulle.style.top=Math.max(8,y-bulle.offsetHeight-10)+'px'};
+n.addEventListener('pointermove',e=>s(e.clientX,e.clientY));n.addEventListener('focus',()=>{const r=n.getBoundingClientRect();s(r.right,r.top)});
+for(const k of['pointerleave','blur'])n.addEventListener(k,()=>bulle.style.opacity=0)})}
+const teinte=t=>{const s=getComputedStyle(document.documentElement),a=s.getPropertyValue('--c0').split(',').map(Number),b=s.getPropertyValue('--c1').split(',').map(Number);return a.map((x,i)=>Math.round(x+(b[i]-x)*t))};
+let actif='temperature';
+function dessine(){
+ const v=actif,V=D.variables[v],M=D.metriques[v],b=best(v),mx=Math.max(...D.modeles.map(m=>M[m].MAE));
+ $('choix').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===v));
+ $('tBarres').textContent=`${V.nom} : ${nm(b)} fait le moins d'erreurs`;
+ $('barres').innerHTML=`<svg viewBox="0 0 480 ${D.modeles.length*44}" role="img" aria-label="Erreur par modèle">`+D.modeles.map((m,i)=>{const w=Math.max(4,M[m].MAE/mx*280),y=i*44;return `<g tabindex="0" data-t="${nm(m)} : MAE ${f(M[m].MAE,3)} ${V.unite}, RMSE ${f(M[m].RMSE,3)}, R² ${f(M[m].R2,3)}"><rect x="0" y="${y}" width="480" height="42" fill="transparent"/><text x="0" y="${y+26}">${nm(m)}</text><path d="M118 ${y+10}h${w-4}a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-${w-4}z" fill="var(${m===b?'--bleu':'--gris'})"/><text x="${126+w}" y="${y+26}" font-weight="${m===b?700:400}">${f(M[m].MAE)} ${V.unite}</text></g>`}).join('')+'</svg>';
+ const g=100*(1-M[b].MAE/M.IDW.MAE);
+ $('lecture').textContent=b==='Krigeage'?`Ici, la géostatistique bat l'apprentissage automatique : ${f(g,0)} % d'erreur en moins que l'IDW.`:v==='pressure'?`La pression dépend surtout de l'altitude, que les modèles appris exploitent : ${f(g,0)} % d'erreur en moins que l'IDW.`:`${f(g,0)} % d'erreur en moins que l'IDW. Le krigeage suit de très près, à ${f(M.Krigeage.MAE)} ${V.unite}.`;
+ const xs=D.stations.map(s=>s.valeurs[v]),lo=Math.min(...xs),hi=Math.max(...xs);
+ const X=l=>(l+5.2)/4.2*480,Y=l=>(48.95-l)/1.75*298;
+ $('tCarte').textContent=`${V.nom} ${v==='wind_speed'?'moyen':'moyenne'} en 2024`;
+ $('plan').innerHTML=`<svg viewBox="0 0 480 300" role="img" aria-label="Carte des stations"><polyline points="${D.cote.map(c=>X(c[1]).toFixed(1)+','+Y(c[0]).toFixed(1)).join(' ')}" fill="none" stroke="var(--axe)" stroke-width="1.5"/>`+D.stations.map(s=>`<g tabindex="0" data-t="${s.nom} : ${f(s.valeurs[v],1)} ${V.unite}, altitude ${s.altitude} m"><circle cx="${X(s.lon)}" cy="${Y(s.lat)}" r="14" fill="transparent"/><circle cx="${X(s.lon)}" cy="${Y(s.lat)}" r="7" fill="rgb(${teinte((s.valeurs[v]-lo)/(hi-lo))})" stroke="var(--encre2)"/></g>`).join('')+'</svg>';
+ $('echelle').innerHTML=`<span>${f(lo,1)} ${V.unite}</span><span style="flex:0 0 140px;height:10px;align-self:center;border-radius:5px;background:linear-gradient(90deg,rgb(${teinte(0)}),rgb(${teinte(1)}))"></span><span>${f(hi,1)} ${V.unite}</span>`;
+ infos($('barres'));infos($('plan'));
+}
+$('choix').innerHTML=Object.entries(D.variables).map(([k,v])=>`<button type="button" data-v="${k}">${v.nom}</button>`).join('');
+$('choix').addEventListener('click',e=>{if(e.target.dataset.v){actif=e.target.dataset.v;dessine()}});
+function fixe(){
+ const S=D.scenarios,etroit=innerWidth<760,L=etroit?0:330,W=etroit?440:1000,H=etroit?62:40,P=etroit?150:190,x=p=>L+p/100*(W-L-P);
+ $('scenarios').innerHTML=`<svg viewBox="0 0 ${W} ${S.length*H}" role="img" aria-label="Gain par situation">`+S.map((s,i)=>{const y=i*H+(etroit?44:20),r=100*s.mae/s.idw;return `<g tabindex="0" data-t="${s.nom} : ${nm(s.modele)} ${f(s.mae)}, IDW ${f(s.idw)}"><rect x="0" y="${i*H}" width="${W}" height="${H}" fill="transparent"/><text x="0" y="${etroit?y-20:y+5}">${s.nom.replace(' (T)',', température')}</text><line x1="${x(r)}" x2="${x(100)}" y1="${y}" y2="${y}" stroke="var(--axe)" stroke-width="2"/><circle cx="${x(100)}" cy="${y}" r="6" fill="var(--gris)"/><circle cx="${x(r)}" cy="${y}" r="7" fill="var(--bleu)"/><text x="${x(100)+16}" y="${y+5}">${nm(s.modele)}, −${f(s.gain,0)} %</text></g>`}).join('')+'</svg>';
+ infos($('scenarios'));
+ const all=D.robustesse.flatMap(r=>r.mae),lo=Math.min(...all),hi=Math.max(...all);
+ $('robustesse').innerHTML=`<tr><th scope="col">Situation</th>${D.modeles.map(m=>`<th scope="col">${nm(m)}</th>`).join('')}</tr>`+D.robustesse.map(r=>`<tr><td>${r.nom[0].toUpperCase()+r.nom.slice(1).replace('buddy check','contrôle spatial')}</td>${r.mae.map(v=>{const c=teinte((v-lo)/(hi-lo)),l=(.299*c[0]+.587*c[1]+.114*c[2]);return `<td style="background:rgb(${c});color:${l>135?'#0b0b0b':'#fff'}">${f(v)}</td>`}).join('')}</tr>`).join('');
+}
+$('scores').innerHTML='<tr><th scope="col">Variable</th><th scope="col">Modèle</th><th scope="col">MAE</th><th scope="col">RMSE</th><th scope="col">R²</th></tr>'+Object.entries(D.metriques).flatMap(([v,M])=>D.modeles.map(m=>`<tr><td>${D.variables[v].nom} (${D.variables[v].unite})</td><td>${nm(m)}</td><td>${f(M[m].MAE,3)}</td><td>${f(M[m].RMSE,3)}</td><td>${f(M[m].R2,3)}</td></tr>`)).join('');
+dessine();fixe();addEventListener('resize',fixe);matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{dessine();fixe()});
+</script>
+</body>
+</html>
