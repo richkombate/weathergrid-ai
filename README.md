@@ -15,7 +15,7 @@
 
 *Reconstituer la météo là où il n'y a pas de capteur — et prouver rigoureusement quand l'IA fait mieux que la géostatistique.*
 
-[**▶ Voir le tableau de bord en ligne**](https://richkombate.github.io/weathergrid-ai/)
+[Démo de l'interface](https://richkombate.github.io/weathergrid-ai/) (valeurs illustratives ; les résultats mesurés sont [plus bas](#-résultats))
 
 </div>
 
@@ -30,7 +30,7 @@
 6. [Protocole de tests](#-protocole-de-tests)
 7. [Installation](#-installation)
 8. [Utilisation](#-utilisation)
-9. [Résultats attendus](#-résultats-attendus)
+9. [Résultats](#-résultats)
 10. [Sources de données](#-sources-de-données)
 11. [Limites et perspectives](#-limites-et-perspectives)
 
@@ -175,16 +175,26 @@ streamlit run app.py
 pytest
 ```
 
-## 📈 Résultats attendus
+## 📈 Résultats
 
-Les chiffres exacts dépendent de la période téléchargée ; ils sont tous écrits dans `results/tables/` et résumés automatiquement en Phase 5 (`05_verdict_scenarios.csv`, `05_criteres_succes.csv`).
+Erreur absolue moyenne (MAE) en validation spatiale, sur des stations jamais vues à l'entraînement (`results/tables/03_multi_variables.csv`). En gras, le meilleur modèle :
 
-Tendances attendues :
-- Sur la **température**, les modèles appris (LightGBM, Random Forest) réduisent la MAE de l'IDW en validation spatiale, grâce à la prise en compte de l'altitude, de la continentalité et du cycle diurne. Le krigeage se place en général entre les deux.
-- Sur la **pression au niveau station**, quasi entièrement déterminée par l'altitude, l'écart en faveur des modèles appris est le plus important.
-- Toutes les méthodes se dégradent quand le réseau se raréfie (40 % de stations masquées) et en **extrapolation** (bord de domaine) ; c'est là que les différences entre méthodes sont les plus instructives.
-- L'**apprentissage résiduel** améliore généralement l'apprentissage direct, surtout pour le Random Forest.
-- L'inférence d'une carte complète (~4 800 points) prend une fraction de seconde pour IDW et LightGBM, plus pour le krigeage.
+| Variable | IDW | Krigeage | Random Forest | LightGBM | MLP |
+|---|---|---|---|---|---|
+| Température (°C) | 0,64 | 0,51 | **0,50** | 0,51 | 0,58 |
+| Humidité (%) | 2,88 | **2,46** | 2,46 | 2,50 | 2,72 |
+| Vent (m/s) | 0,69 | **0,58** | 0,62 | 0,61 | 0,69 |
+| Pression (hPa) | 4,81 | 5,55 | 1,39 | 1,47 | **1,14** |
+
+![Cartes de température par modèle](results/figures/03_cartes_temperature.png)
+
+- **Température** : le Random Forest réduit l'erreur de l'IDW de 22 %, avec un R² de 0,976. Le krigeage le suit de très près.
+- **Humidité et vent** : le krigeage reste le meilleur. L'IA ne gagne pas partout.
+- **Pression** : elle dépend surtout de l'altitude, que les modèles appris exploitent. L'erreur est divisée par quatre avec le MLP.
+- **Zone sans capteur** (Finistère masqué) : le Random Forest garde une MAE de 0,80 °C contre 1,15 °C pour l'IDW, mais le MLP monte à 1,62 °C.
+- **Capteurs défaillants** : le contrôle de cohérence spatiale ramène l'erreur presque au niveau des données propres.
+
+Tous les tableaux sont dans `results/tables/`, dont le verdict par scénario (`05_verdict_scenarios.csv`).
 
 ## 🌐 Sources de données
 
@@ -210,10 +220,3 @@ Tendances attendues :
 - Graph Neural Networks et modèles spatio-temporels (ConvLSTM, Transformers) ;
 - quantification d'incertitude (régression quantile, *conformal prediction*) ;
 - industrialisation : API FastAPI, Docker, monitoring de dérive des capteurs, ré-entraînement planifié.
-
----
-
-<div align="center">
-
-
-</div>
